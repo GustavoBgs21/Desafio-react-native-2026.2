@@ -13,6 +13,14 @@ export default function TabLayout() {
         tabBarInactiveTintColor: Cores.cinza,
         headerShown: false,
         tabBarButton: HapticTab,
+        
+        tabBarStyle: {
+          backgroundColor: Cores.azul,
+          height: 65,
+          paddingTop: 6,
+          paddingBottom: 6,
+        },
+      
       }}
     >
       <Tabs.Screen
