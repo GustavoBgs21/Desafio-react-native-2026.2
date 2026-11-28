@@ -3,7 +3,6 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Cores } from '@/constants/Colors';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import React from 'react';
 
 export default function TabLayout() {
   return (
@@ -31,7 +30,7 @@ export default function TabLayout() {
             <IconSymbol
               size={28}
               name="house.fill"
-              color={color}
+              color={typeof color === 'string' ? color : Cores.cinza}
             />
           ),
         }}
@@ -45,7 +44,7 @@ export default function TabLayout() {
             <IconSymbol
               size={28}
               name="paperplane.fill"
-              color={color}
+              color={typeof color === 'string' ? color : Cores.cinza}
             />
           ),
         }}
@@ -59,7 +58,7 @@ export default function TabLayout() {
             <Ionicons
               name="person-outline"
               size={size}
-              color={color}
+              color={typeof color === 'string' ? color : Cores.cinza}
             />
           ),
         }}
@@ -73,7 +72,7 @@ export default function TabLayout() {
             <Ionicons
               name="headset-outline"
               size={size}
-              color={color}
+              color={typeof color === 'string' ? color : Cores.cinza}
             />
           ),
         }}
