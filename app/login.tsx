@@ -1,8 +1,52 @@
 import { Cores } from '@/constants/Colors';
+import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
 import { router } from 'expo-router';
-import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Alert,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
+} from 'react-native';
+
 
 export default function Login() {
+  
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [entrando, setEntrando] = useState(false);
+
+  const { fazerLogin } = usarAutenticacao();
+
+  async function entrar() {
+    if (email.trim() === '' || senha === '') {
+      Alert.alert('Atenção', 'Preencha todos os campos.');
+      return;
+    }
+
+    if (!email.includes('@')) {
+      Alert.alert('Atenção', 'Informe um e-mail válido.');
+      return;
+    }
+
+    setEntrando(true);
+
+    try {
+      await fazerLogin(email.trim(), senha);
+      router.replace('/(tabs)');
+    } catch (erro) {
+      Alert.alert(
+        'Erro no login',
+        'Não foi possível entrar. Verifique seus dados e tente novamente.'
+      );
+    } finally {
+      setEntrando(false);
+    }
+  }
+
   return (
     <View style={estilos.tela}>
       <View style={estilos.container}>
@@ -23,9 +67,11 @@ export default function Login() {
           <TextInput
             style={estilos.input}
             placeholder="E-mail"
-            placeholderTextColor= "#888888"
+            placeholderTextColor="#888888"
             keyboardType="email-address"
             autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
           />
 
           <TextInput
@@ -33,12 +79,20 @@ export default function Login() {
             placeholder="Senha"
             placeholderTextColor="#888888"
             secureTextEntry
+            value={senha}
+            onChangeText={setSenha}
           />
         </View>
 
         {/* Botão */}
-        <TouchableOpacity style={estilos.botao}>
-          <Text style={estilos.textoBotao}>Entrar</Text>
+        <TouchableOpacity
+          style={estilos.botao}
+          onPress={entrar}
+          disabled={entrando}
+        >
+          <Text style={estilos.textoBotao}>
+            {entrando ? 'Entrando...' : 'Entrar'}
+          </Text>
         </TouchableOpacity>
 
         {/* Cadastro */}

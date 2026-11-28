@@ -1,7 +1,80 @@
 import { Cores } from '@/constants/Colors';
-import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
+import axios from 'axios';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import {
+  Alert,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
+} from 'react-native';
 
 export default function Cadastro() {
+  const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [cadastrando, setCadastrando] = useState(false);
+
+  const { fazerCadastro } = usarAutenticacao();
+
+  async function cadastrar() {
+    if (
+      nome.trim() === '' ||
+      email.trim() === '' ||
+      senha === '' ||
+      confirmarSenha === ''
+    ) {
+      Alert.alert('Atenção', 'Preencha todos os campos.');
+      return;
+    }
+
+    if (!email.includes('@')) {
+      Alert.alert('Atenção', 'Informe um e-mail válido.');
+      return;
+    }
+
+    if (senha.length < 8) {
+      Alert.alert('Atenção', 'A senha deve ter pelo menos 8 caracteres.');
+      return;
+    }
+
+    if (senha !== confirmarSenha) {
+      Alert.alert('Atenção', 'As senhas não coincidem.');
+      return;
+    }
+
+    setCadastrando(true);
+
+    try {
+      await fazerCadastro(
+        nome.trim(),
+        email.trim(),
+        senha,
+        confirmarSenha
+      );
+
+      Alert.alert('Sucesso', 'Conta criada com sucesso!');
+      router.replace('/(tabs)');
+
+    } catch (erro) {
+      if (axios.isAxiosError(erro) && erro.response?.status === 422) {
+        Alert.alert(
+          'Erro no cadastro',
+          'Verifique os dados informados. O e-mail pode já estar cadastrado.'
+        );
+      } else {
+        Alert.alert('Erro', 'Não foi possível criar a conta.');
+      }
+    } finally {
+      setCadastrando(false);
+    }
+  }
+
   return (
     <View style={estilos.tela}>
       <View style={estilos.container}>
@@ -12,6 +85,7 @@ export default function Cadastro() {
         />
 
         <Text style={estilos.titulo}>Crie sua conta!</Text>
+
         <Text style={estilos.subtitulo}>
           Preencha os dados abaixo para continuar
         </Text>
@@ -20,7 +94,9 @@ export default function Cadastro() {
           <TextInput
             style={estilos.input}
             placeholder="Nome completo"
-            placeholderTextColor= "#888888"
+            placeholderTextColor="#888888"
+            value={nome}
+            onChangeText={setNome}
           />
 
           <TextInput
@@ -29,6 +105,8 @@ export default function Cadastro() {
             placeholderTextColor="#888888"
             keyboardType="email-address"
             autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
           />
 
           <TextInput
@@ -36,6 +114,8 @@ export default function Cadastro() {
             placeholder="Senha"
             placeholderTextColor="#888888"
             secureTextEntry
+            value={senha}
+            onChangeText={setSenha}
           />
 
           <TextInput
@@ -43,11 +123,19 @@ export default function Cadastro() {
             placeholder="Confirmar senha"
             placeholderTextColor="#888888"
             secureTextEntry
+            value={confirmarSenha}
+            onChangeText={setConfirmarSenha}
           />
         </View>
 
-        <TouchableOpacity style={estilos.botao}>
-          <Text style={estilos.textoBotao}>Criar</Text>
+        <TouchableOpacity
+          style={estilos.botao}
+          onPress={cadastrar}
+          disabled={cadastrando}
+        >
+          <Text style={estilos.textoBotao}>
+            {cadastrando ? 'Cadastrando...' : 'Criar'}
+          </Text>
         </TouchableOpacity>
 
         <Image

@@ -1,17 +1,27 @@
 import { Cores } from '@/constants/Colors';
+import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 export default function Splash() {
+  const { autenticado, carregando } = usarAutenticacao();
 
   useEffect(() => {
+    if (carregando) {
+      return;
+    }
+
     const tempo = setTimeout(() => {
-      router.replace('/(tabs)');
+      if (autenticado) {
+        router.replace('/(tabs)');
+      } else {
+        router.replace('/login');
+      }
     }, 3000);
 
     return () => clearTimeout(tempo);
-  }, []);
+  }, [autenticado, carregando]);
 
   return (
     <View style={estilos.container}>
