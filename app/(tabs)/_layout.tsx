@@ -1,25 +1,47 @@
+import Cabecalho from '@/components/Cabecalho';
 import { HapticTab } from '@/components/HapticTab';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Cores } from '@/constants/Colors';
+import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
 
 export default function TabLayout() {
+  const { autenticado, carregando } = usarAutenticacao();
+
+  if (carregando) {
+    return (
+      <View style={{
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center'
+      }}>
+        <ActivityIndicator size="large" color={Cores.azul} />
+      </View>
+    );
+  }
+
+  // Impede o acesso às telas internas sem login
+  if (!autenticado) {
+    return <Redirect href="/login" />;
+  }
+
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: Cores.laranja,
         tabBarInactiveTintColor: Cores.cinza,
-        headerShown: false,
+        headerShown: true,
+        header: () => <Cabecalho />,
         tabBarButton: HapticTab,
-        
+
         tabBarStyle: {
           backgroundColor: Cores.azul,
           height: 65,
           paddingTop: 6,
           paddingBottom: 6,
         },
-      
       }}
     >
       <Tabs.Screen
@@ -39,7 +61,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="explore"
         options={{
-          title: 'Explore',
+          title: 'Explorar',
           tabBarIcon: ({ color }) => (
             <IconSymbol
               size={28}
