@@ -1,7 +1,6 @@
 
 import { Accordion } from '@/components/Accordion';
 import CardProduto from '@/components/CardProduto';
-import FundoOndas from '@/components/FundoOndas';
 import { Cores } from '@/constants/Colors';
 import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -397,13 +396,14 @@ export default function Home() {
         texto="Qualidade, confiança, respeito ao oceano e paixão pelo surf."
       />
 
-      <Image
-        source={require('../../assets/images/ondaclara.png')}
-        style={estilos.ondaRodape}
-        resizeMode="cover"
-      />
+      <View style={estilos.rodape}>
+        <Image
+          source={require('../../assets/images/OndasFinal.png')}
+          style={estilos.ondaRodape}
+          resizeMode="cover"
+        />
+      </View>
 
-      <FundoOndas />
     </ScrollView>
   );
 }
@@ -417,7 +417,7 @@ const estilos = StyleSheet.create({
   conteudo: {
     paddingHorizontal: 18,
     paddingTop: 15,
-    paddingBottom: 30,
+    paddingBottom: 0,
   },
 
   boasVindas: {
@@ -588,11 +588,14 @@ const estilos = StyleSheet.create({
     paddingVertical: 15,
   },
 
+  rodape: {
+    marginHorizontal: -18,
+    marginTop: 5,
+    height: 150,
+  },
+
   ondaRodape: {
-  width: '110%',
-  height: 200,
-  marginTop: 20,
-  marginBottom: 18,
-  marginLeft: -18,
-},
+    width: '100%',
+    height: '100%',
+  },
 });

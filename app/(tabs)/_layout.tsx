@@ -5,10 +5,13 @@ import { Cores } from '@/constants/Colors';
 import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
   const { autenticado, carregando } = usarAutenticacao();
+  const { width: larguraTela } = useWindowDimensions();
+  const margens = useSafeAreaInsets();
 
   if (carregando) {
     return (
@@ -38,33 +41,34 @@ export default function TabLayout() {
 
         tabBarStyle: {
           position: 'absolute',
-          bottom: 18,
-          paddingLeft: 4,
-          paddingRight: 4,
-          height: 72,
+          width: larguraTela - 36,
+          marginHorizontal: 18,
+          left: 0,
+          right: 0,
+          bottom: Math.max(margens.bottom, 8),
 
+          height: 58,
+          borderRadius: 35,
           backgroundColor: Cores.azul,
-          borderRadius: 40,
+
+          paddingTop: 4,
+          paddingBottom: 4,
           borderTopWidth: 0,
 
-          paddingTop: 8,
-          paddingBottom: 8,
-          paddingHorizontal: 6,
-
-          elevation: 12,
+          elevation: 8,
           shadowColor: '#000',
-          shadowOffset: {
-            width: 0,
-            height: 4,
-          },
           shadowOpacity: 0.18,
+          shadowOffset: { width: 0, height: 4 },
           shadowRadius: 8,
         },
 
         tabBarLabelStyle: {
-          fontFamily: 'PoppinsRegular',
           fontSize: 10,
-          marginBottom: 2,
+          fontFamily: 'PoppinsRegular',
+        },
+
+        tabBarItemStyle: {
+          paddingVertical: 0,
         },
       }}
     >

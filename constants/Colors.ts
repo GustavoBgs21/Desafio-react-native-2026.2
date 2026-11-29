@@ -1,6 +1,6 @@
 // Cores oficiais da Big Z Surf Shop
 export const Cores = {
-  azul: '#1E6091',
+  azul: '#042944',
   laranja: '#F7931E',
   verde: '#00ACB9',
   cinza: '#E3E3E3',
@@ -9,7 +9,7 @@ export const Cores = {
 };
 
 // Cores utilizadas pelos componentes padrões do projeto
-const tintColorLight = '#1E6091';
+const tintColorLight = '#042944';
 const tintColorDark = '#FFFFFF';
 
 export const Colors = {
