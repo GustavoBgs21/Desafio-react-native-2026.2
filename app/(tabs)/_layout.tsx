@@ -31,16 +31,40 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: Cores.laranja,
-        tabBarInactiveTintColor: Cores.cinza,
+        tabBarInactiveTintColor: Cores.branco,
         headerShown: true,
         header: () => <Cabecalho />,
         tabBarButton: HapticTab,
 
         tabBarStyle: {
+          position: 'absolute',
+          bottom: 18,
+          paddingLeft: 4,
+          paddingRight: 4,
+          height: 72,
+
           backgroundColor: Cores.azul,
-          height: 65,
-          paddingTop: 6,
-          paddingBottom: 6,
+          borderRadius: 40,
+          borderTopWidth: 0,
+
+          paddingTop: 8,
+          paddingBottom: 8,
+          paddingHorizontal: 6,
+
+          elevation: 12,
+          shadowColor: '#000',
+          shadowOffset: {
+            width: 0,
+            height: 4,
+          },
+          shadowOpacity: 0.18,
+          shadowRadius: 8,
+        },
+
+        tabBarLabelStyle: {
+          fontFamily: 'PoppinsRegular',
+          fontSize: 10,
+          marginBottom: 2,
         },
       }}
     >
