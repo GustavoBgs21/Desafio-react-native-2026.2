@@ -1,15 +1,32 @@
 import { Cores } from '@/constants/Colors';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Image,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 export default function Contato() {
+
+  // Abre os links de contato
+  async function abrirLink(url: string) {
+    try {
+      await Linking.openURL(url);
+    } catch (error) {
+      console.log(error);
+
+      Alert.alert(
+        'Atenção',
+        'Não foi possível abrir este link.'
+      );
+    }
+  }
+
   return (
     <View style={estilos.tela}>
       <ScrollView
@@ -24,7 +41,9 @@ export default function Contato() {
         />
 
         {/* Título */}
-        <Text style={estilos.titulo}>Fale conosco</Text>
+        <Text style={estilos.titulo}>
+          Fale conosco
+        </Text>
 
         <Text style={estilos.subtitulo}>
           Estamos prontos para te atender
@@ -38,7 +57,12 @@ export default function Contato() {
         />
 
         {/* WhatsApp */}
-        <TouchableOpacity style={estilos.itemContato}>
+        <TouchableOpacity
+          style={estilos.itemContato}
+          onPress={() =>
+            abrirLink('https://wa.me/5532984112595')
+          }
+        >
           <View style={estilos.icone}>
             <Ionicons
               name="logo-whatsapp"
@@ -49,11 +73,11 @@ export default function Contato() {
 
           <View style={estilos.informacoes}>
             <Text style={estilos.nomeContato}>
-              Whatsapp
+              WhatsApp
             </Text>
 
             <Text style={estilos.valorContato}>
-              (32) 99999-9999
+              (32) 999999999
             </Text>
           </View>
 
@@ -65,7 +89,12 @@ export default function Contato() {
         </TouchableOpacity>
 
         {/* Email */}
-        <TouchableOpacity style={estilos.itemContato}>
+        <TouchableOpacity
+          style={estilos.itemContato}
+          onPress={() =>
+            abrirLink('mailto:contato@bigzsurfshop.com.br')
+          }
+        >
           <View style={estilos.icone}>
             <Ionicons
               name="mail-outline"
@@ -80,7 +109,7 @@ export default function Contato() {
             </Text>
 
             <Text style={estilos.valorContato}>
-              contato@bigzsurfshop
+              contato@bigzsurfshop.com.br
             </Text>
           </View>
 
@@ -92,7 +121,12 @@ export default function Contato() {
         </TouchableOpacity>
 
         {/* Instagram */}
-        <TouchableOpacity style={estilos.itemContato}>
+        <TouchableOpacity
+          style={estilos.itemContato}
+          onPress={() =>
+            abrirLink('https://www.instagram.com/codejr/')
+          }
+        >
           <View style={estilos.icone}>
             <Ionicons
               name="logo-instagram"
@@ -119,7 +153,12 @@ export default function Contato() {
         </TouchableOpacity>
 
         {/* Site */}
-        <TouchableOpacity style={estilos.itemContato}>
+        <TouchableOpacity
+          style={estilos.itemContato}
+          onPress={() =>
+            abrirLink('https://www.codejr.com.br/')
+          }
+        >
           <View style={estilos.icone}>
             <Ionicons
               name="globe-outline"
@@ -134,7 +173,7 @@ export default function Contato() {
             </Text>
 
             <Text style={estilos.valorContato}>
-              www.BigZsurfshop.com.br
+              www.BigZSurfShop.com.br
             </Text>
           </View>
 
