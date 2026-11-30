@@ -1,5 +1,9 @@
 import { Cores } from '@/constants/Colors';
-import { Categoria, listarCategorias } from '@/servicos/categorias';
+import {
+  Categoria,
+  criarCategoria,
+  listarCategorias,
+} from '@/servicos/categorias';
 import { criarProduto } from '@/servicos/produtos';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
@@ -41,10 +45,16 @@ export default function ModalCriarProduto({
   const [categoriaId, setCategoriaId] = useState<number | null>(null);
   const [mostrarCategorias, setMostrarCategorias] = useState(false);
 
+  const [mostrarNovaCategoria, setMostrarNovaCategoria] = useState(false);
+  const [nomeNovaCategoria, setNomeNovaCategoria] = useState('');
+  const [criandoCategoria, setCriandoCategoria] = useState(false);
+
   const [carregandoCategorias, setCarregandoCategorias] = useState(true);
   const [erroCategorias, setErroCategorias] = useState(false);
   const [erroImagem, setErroImagem] = useState(false);
   const [salvando, setSalvando] = useState(false);
+
+  const ocupado = salvando || criandoCategoria;
 
   // Busca as categorias quando o modal é aberto
   useEffect(() => {
@@ -89,6 +99,11 @@ export default function ModalCriarProduto({
     (categoria) => categoria.id === categoriaId
   );
 
+  function cancelarNovaCategoria() {
+    setMostrarNovaCategoria(false);
+    setNomeNovaCategoria('');
+  }
+
   function limparFormulario() {
     setNome('');
     setDescricao('');
@@ -99,10 +114,11 @@ export default function ModalCriarProduto({
     setCategoriaId(null);
     setMostrarCategorias(false);
     setErroImagem(false);
+    cancelarNovaCategoria();
   }
 
   function fecharModal() {
-    if (salvando) {
+    if (ocupado) {
       return;
     }
 
@@ -110,9 +126,70 @@ export default function ModalCriarProduto({
     fechar();
   }
 
+  // Cadastra uma nova categoria
+  async function adicionarCategoria() {
+    if (ocupado || carregandoCategorias || erroCategorias) {
+      return;
+    }
+
+    const nomeCategoria = nomeNovaCategoria.trim();
+
+    if (!nomeCategoria) {
+      Alert.alert(
+        'Atenção',
+        'Informe o nome da categoria.'
+      );
+      return;
+    }
+
+    const categoriaExiste = categorias.some(
+      (categoria) =>
+        categoria.nome.trim().toLowerCase() ===
+        nomeCategoria.toLowerCase()
+    );
+
+    if (categoriaExiste) {
+      Alert.alert(
+        'Atenção',
+        'Já existe uma categoria com esse nome.'
+      );
+      return;
+    }
+
+    try {
+      setCriandoCategoria(true);
+
+      const novaCategoria = await criarCategoria(nomeCategoria);
+
+      // Adiciona a categoria na lista e seleciona automaticamente
+      setCategorias((categoriasAtuais) => [
+        ...categoriasAtuais,
+        novaCategoria,
+      ]);
+
+      setCategoriaId(novaCategoria.id);
+      setMostrarCategorias(false);
+      cancelarNovaCategoria();
+
+      Alert.alert(
+        'Sucesso',
+        'Categoria cadastrada com sucesso!'
+      );
+    } catch (error) {
+      console.log(error);
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível cadastrar a categoria.'
+      );
+    } finally {
+      setCriandoCategoria(false);
+    }
+  }
+
   // Valida e cadastra o produto
   async function adicionarProduto() {
-    if (salvando) {
+    if (ocupado || carregandoCategorias || erroCategorias) {
       return;
     }
 
@@ -214,11 +291,12 @@ export default function ModalCriarProduto({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={estilos.modal}>
+
           {/* Cabeçalho */}
           <View style={estilos.cabecalho}>
             <TouchableOpacity
               onPress={fecharModal}
-              disabled={salvando}
+              disabled={ocupado}
             >
               <Ionicons
                 name="chevron-back"
@@ -239,6 +317,7 @@ export default function ModalCriarProduto({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={estilos.conteudoFormulario}
           >
+
             {/* Imagem */}
             <View style={estilos.areaImagem}>
               {/^https?:\/\/\S+$/i.test(imagem.trim()) && !erroImagem ? (
@@ -281,7 +360,7 @@ export default function ModalCriarProduto({
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
-              editable={!salvando}
+              editable={!ocupado}
             />
 
             {/* Nome */}
@@ -295,7 +374,7 @@ export default function ModalCriarProduto({
               placeholderTextColor="#999999"
               value={nome}
               onChangeText={setNome}
-              editable={!salvando}
+              editable={!ocupado}
             />
 
             {/* Categoria */}
@@ -305,10 +384,18 @@ export default function ModalCriarProduto({
 
             <TouchableOpacity
               style={estilos.inputCategoria}
-              disabled={carregandoCategorias || erroCategorias || salvando}
-              onPress={() =>
-                setMostrarCategorias(!mostrarCategorias)
+              disabled={
+                carregandoCategorias ||
+                erroCategorias ||
+                ocupado
               }
+              onPress={() => {
+                setMostrarCategorias(!mostrarCategorias);
+
+                if (mostrarCategorias) {
+                  cancelarNovaCategoria();
+                }
+              }}
             >
               <Text
                 style={[
@@ -345,34 +432,110 @@ export default function ModalCriarProduto({
 
             {mostrarCategorias && (
               <View style={estilos.listaCategorias}>
-                {categorias.length === 0 ? (
+
+                {categorias.length === 0 && (
                   <Text style={estilos.mensagemCategoria}>
                     Nenhuma categoria cadastrada.
                   </Text>
-                ) : (
-                  categorias.map((categoria) => (
-                    <TouchableOpacity
-                      key={categoria.id}
-                      style={estilos.opcaoCategoria}
-                      onPress={() => {
-                        setCategoriaId(categoria.id);
-                        setMostrarCategorias(false);
-                      }}
-                    >
-                      <Text style={estilos.textoOpcaoCategoria}>
-                        {categoria.nome}
-                      </Text>
-
-                      {categoriaId === categoria.id && (
-                        <Ionicons
-                          name="checkmark"
-                          size={18}
-                          color={Cores.laranja}
-                        />
-                      )}
-                    </TouchableOpacity>
-                  ))
                 )}
+
+                {categorias.map((categoria) => (
+                  <TouchableOpacity
+                    key={categoria.id}
+                    style={estilos.opcaoCategoria}
+                    disabled={ocupado}
+                    onPress={() => {
+                      setCategoriaId(categoria.id);
+                      setMostrarCategorias(false);
+                      cancelarNovaCategoria();
+                    }}
+                  >
+                    <Text style={estilos.textoOpcaoCategoria}>
+                      {categoria.nome}
+                    </Text>
+
+                    {categoriaId === categoria.id && (
+                      <Ionicons
+                        name="checkmark"
+                        size={18}
+                        color={Cores.laranja}
+                      />
+                    )}
+                  </TouchableOpacity>
+                ))}
+
+                {/* Opção de criar categoria */}
+                <TouchableOpacity
+                  style={estilos.botaoNovaCategoria}
+                  disabled={ocupado}
+                  onPress={() =>
+                    setMostrarNovaCategoria(!mostrarNovaCategoria)
+                  }
+                >
+                  <Ionicons
+                    name="add-circle-outline"
+                    size={19}
+                    color={Cores.azul}
+                  />
+
+                  <Text style={estilos.textoNovaCategoria}>
+                    Nova Categoria
+                  </Text>
+                </TouchableOpacity>
+
+                {/* Formulário da nova categoria */}
+                {mostrarNovaCategoria && (
+                  <View style={estilos.formularioCategoria}>
+
+                    <Text style={estilos.label}>
+                      Nome da nova categoria
+                    </Text>
+
+                    <TextInput
+                      style={estilos.input}
+                      placeholder="Ex.: Leashes"
+                      placeholderTextColor="#999999"
+                      value={nomeNovaCategoria}
+                      onChangeText={setNomeNovaCategoria}
+                      editable={!ocupado}
+                    />
+
+                    <View style={estilos.botoesCategoria}>
+
+                      <TouchableOpacity
+                        style={estilos.botaoCancelarCategoria}
+                        onPress={cancelarNovaCategoria}
+                        disabled={ocupado}
+                      >
+                        <Text style={estilos.textoCancelarCategoria}>
+                          Cancelar
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          estilos.botaoSalvarCategoria,
+                          ocupado && { opacity: 0.6 },
+                        ]}
+                        onPress={adicionarCategoria}
+                        disabled={ocupado}
+                      >
+                        {criandoCategoria ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={Cores.branco}
+                          />
+                        ) : (
+                          <Text style={estilos.textoSalvarCategoria}>
+                            Adicionar
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+
+                    </View>
+                  </View>
+                )}
+
               </View>
             )}
 
@@ -390,7 +553,7 @@ export default function ModalCriarProduto({
                   keyboardType="decimal-pad"
                   value={preco}
                   onChangeText={setPreco}
-                  editable={!salvando}
+                  editable={!ocupado}
                 />
               </View>
 
@@ -406,7 +569,7 @@ export default function ModalCriarProduto({
                   keyboardType="number-pad"
                   value={estoque}
                   onChangeText={setEstoque}
-                  editable={!salvando}
+                  editable={!ocupado}
                 />
               </View>
             </View>
@@ -424,7 +587,7 @@ export default function ModalCriarProduto({
               textAlignVertical="top"
               value={descricao}
               onChangeText={setDescricao}
-              editable={!salvando}
+              editable={!ocupado}
             />
 
             {/* Destaque */}
@@ -442,7 +605,7 @@ export default function ModalCriarProduto({
               <Switch
                 value={destaque}
                 onValueChange={setDestaque}
-                disabled={salvando}
+                disabled={ocupado}
                 trackColor={{
                   false: '#CCCCCC',
                   true: Cores.azul,
@@ -451,14 +614,22 @@ export default function ModalCriarProduto({
               />
             </View>
 
-            {/* Botão */}
+            {/* Botão adicionar produto */}
             <TouchableOpacity
               style={[
                 estilos.botaoAdicionar,
-                salvando && { opacity: 0.6 },
+                (ocupado ||
+                  mostrarNovaCategoria ||
+                  carregandoCategorias ||
+                  erroCategorias) && { opacity: 0.6 },
               ]}
               onPress={adicionarProduto}
-              disabled={salvando}
+              disabled={
+                ocupado ||
+                mostrarNovaCategoria ||
+                carregandoCategorias ||
+                erroCategorias
+              }
             >
               {salvando ? (
                 <ActivityIndicator
@@ -471,6 +642,7 @@ export default function ModalCriarProduto({
                 </Text>
               )}
             </TouchableOpacity>
+
           </ScrollView>
 
           {/* Onda */}
@@ -479,6 +651,7 @@ export default function ModalCriarProduto({
             style={estilos.onda}
             resizeMode="cover"
           />
+
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -635,7 +808,7 @@ const estilos = StyleSheet.create({
     zIndex: -1,
   },
 
-    conteudoFormulario: {
+  conteudoFormulario: {
     paddingBottom: 25,
   },
 
@@ -701,5 +874,62 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsRegular',
     fontSize: 10,
     color: '#777777',
+  },
+
+  botaoNovaCategoria: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E3F4FA',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 6,
+  },
+
+  textoNovaCategoria: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 12,
+    color: Cores.azul,
+  },
+
+  formularioCategoria: {
+    backgroundColor: '#F1F6F9',
+    padding: 10,
+  },
+
+  botoesCategoria: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 5,
+  },
+
+  botaoCancelarCategoria: {
+    flex: 1,
+    height: 32,
+    borderWidth: 1,
+    borderColor: Cores.laranja,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  textoCancelarCategoria: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 11,
+    color: Cores.preto,
+  },
+
+  botaoSalvarCategoria: {
+    flex: 1,
+    height: 32,
+    backgroundColor: Cores.laranja,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  textoSalvarCategoria: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 11,
+    color: Cores.branco,
   },
 });

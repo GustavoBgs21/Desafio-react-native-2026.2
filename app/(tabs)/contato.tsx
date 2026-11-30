@@ -33,20 +33,14 @@ export default function Contato() {
         contentContainerStyle={estilos.conteudo}
         showsVerticalScrollIndicator={false}
       >
-        {/* Logo */}
-        <Image
-          source={require('../../assets/images/logoBigZhorizontal.png')}
-          style={estilos.logo}
-          resizeMode="contain"
-        />
 
-        {/* Título */}
+        {/* Cabeçalho */}
         <Text style={estilos.titulo}>
           Fale conosco
         </Text>
 
         <Text style={estilos.subtitulo}>
-          Estamos prontos para te atender
+          Estamos prontos para te atender.
         </Text>
 
         {/* Banner */}
@@ -56,9 +50,26 @@ export default function Contato() {
           resizeMode="cover"
         />
 
+        {/* Apresentação */}
+        <Text style={estilos.apresentacao}>
+          Tem alguma dúvida sobre nossos produtos ou precisa
+          de ajuda para escolher seu próximo equipamento?
+          Entre em contato com nossa equipe.
+        </Text>
+
+        {/* Título da seção */}
+        <View style={estilos.cabecalhoSecao}>
+          <View style={estilos.marcaLaranja} />
+
+          <Text style={estilos.tituloSecao}>
+            Canais de atendimento
+          </Text>
+        </View>
+
         {/* WhatsApp */}
         <TouchableOpacity
           style={estilos.itemContato}
+          activeOpacity={0.8}
           onPress={() =>
             abrirLink('https://wa.me/5532984112595')
           }
@@ -66,8 +77,8 @@ export default function Contato() {
           <View style={estilos.icone}>
             <Ionicons
               name="logo-whatsapp"
-              size={24}
-              color={Cores.branco}
+              size={25}
+              color={Cores.azul}
             />
           </View>
 
@@ -77,20 +88,21 @@ export default function Contato() {
             </Text>
 
             <Text style={estilos.valorContato}>
-              (32) 999999999
+              (32) 99999-9999
             </Text>
           </View>
 
           <Ionicons
             name="chevron-forward"
-            size={22}
-            color={Cores.preto}
+            size={20}
+            color={Cores.laranja}
           />
         </TouchableOpacity>
 
         {/* Email */}
         <TouchableOpacity
           style={estilos.itemContato}
+          activeOpacity={0.8}
           onPress={() =>
             abrirLink('mailto:contato@bigzsurfshop.com.br')
           }
@@ -98,14 +110,14 @@ export default function Contato() {
           <View style={estilos.icone}>
             <Ionicons
               name="mail-outline"
-              size={24}
-              color={Cores.branco}
+              size={25}
+              color={Cores.azul}
             />
           </View>
 
           <View style={estilos.informacoes}>
             <Text style={estilos.nomeContato}>
-              Email
+              E-mail
             </Text>
 
             <Text style={estilos.valorContato}>
@@ -115,14 +127,15 @@ export default function Contato() {
 
           <Ionicons
             name="chevron-forward"
-            size={22}
-            color={Cores.preto}
+            size={20}
+            color={Cores.laranja}
           />
         </TouchableOpacity>
 
         {/* Instagram */}
         <TouchableOpacity
           style={estilos.itemContato}
+          activeOpacity={0.8}
           onPress={() =>
             abrirLink('https://www.instagram.com/codejr/')
           }
@@ -130,8 +143,8 @@ export default function Contato() {
           <View style={estilos.icone}>
             <Ionicons
               name="logo-instagram"
-              size={24}
-              color={Cores.branco}
+              size={25}
+              color={Cores.azul}
             />
           </View>
 
@@ -147,42 +160,70 @@ export default function Contato() {
 
           <Ionicons
             name="chevron-forward"
-            size={22}
-            color={Cores.preto}
+            size={20}
+            color={Cores.laranja}
           />
         </TouchableOpacity>
 
         {/* Site */}
         <TouchableOpacity
           style={estilos.itemContato}
+          activeOpacity={0.8}
           onPress={() =>
-            abrirLink('https://www.codejr.com.br/')
+            abrirLink('https://www.codejr.com.br')
           }
         >
           <View style={estilos.icone}>
             <Ionicons
               name="globe-outline"
-              size={24}
-              color={Cores.branco}
+              size={25}
+              color={Cores.azul}
             />
           </View>
 
           <View style={estilos.informacoes}>
             <Text style={estilos.nomeContato}>
-              Site
+              Site oficial
             </Text>
 
             <Text style={estilos.valorContato}>
-              www.BigZSurfShop.com.br
+              www.bigzsurfshop.com.br
             </Text>
           </View>
 
           <Ionicons
             name="chevron-forward"
-            size={22}
-            color={Cores.preto}
+            size={20}
+            color={Cores.laranja}
           />
         </TouchableOpacity>
+
+        {/* Mensagem de encerramento */}
+        <View style={estilos.mensagemFinal}>
+          <Ionicons
+            name="heart-outline"
+            size={28}
+            color={Cores.laranja}
+          />
+
+          <Text style={estilos.tituloMensagem}>
+            Conte com a gente!
+          </Text>
+
+          <Text style={estilos.textoMensagem}>
+            Dentro e fora da água, estamos com você.
+          </Text>
+        </View>
+
+        {/* Rodapé */}
+        <View style={estilos.rodape}>
+          <Image
+            source={require('../../assets/images/OndasFinal.png')}
+            style={estilos.ondaRodape}
+            resizeMode="cover"
+          />
+        </View>
+
       </ScrollView>
     </View>
   );
@@ -195,71 +236,129 @@ const estilos = StyleSheet.create({
   },
 
   conteudo: {
-    paddingBottom: 100,
-  },
-
-  logo: {
-    width: 250,
-    height: 160,
-    alignSelf: 'center',
-    marginTop: 20,
+    paddingHorizontal: 18,
+    paddingTop: 20,
+    paddingBottom: 0,
   },
 
   titulo: {
-    fontFamily: 'PoppinsSemiBold',
-    fontSize: 20,
-    color: Cores.preto,
-    marginHorizontal: 18,
-    marginTop: -20,
+    fontFamily: 'PoppinsBold',
+    fontSize: 23,
+    color: Cores.azul,
   },
 
   subtitulo: {
     fontFamily: 'PoppinsRegular',
-    fontSize: 13,
+    fontSize: 12,
     color: '#555555',
-    marginHorizontal: 18,
-    marginBottom: 8,
+    marginBottom: 15,
   },
 
   banner: {
     width: '100%',
-    height: 200,
+    height: 175,
+    borderRadius: 17,
+  },
+
+  apresentacao: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 11,
+    color: '#555555',
+    lineHeight: 18,
+    marginTop: 12,
+    textAlign: 'justify',
+  },
+
+  cabecalhoSecao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 22,
+    marginBottom: 12,
+  },
+
+  marcaLaranja: {
+    width: 5,
+    height: 23,
+    borderRadius: 5,
+    backgroundColor: Cores.laranja,
+  },
+
+  tituloSecao: {
+    fontFamily: 'PoppinsBold',
+    fontSize: 16,
+    color: Cores.azul,
   },
 
   itemContato: {
-    minHeight: 65,
+    minHeight: 70,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Cores.cinza,
+    backgroundColor: Cores.branco,
     paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#CCCCCC',
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#DDE6EB',
+    borderRadius: 14,
+    marginBottom: 10,
   },
 
   icone: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Cores.verde,
+    width: 45,
+    height: 45,
+    borderRadius: 12,
+    backgroundColor: '#E3F4FA',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   informacoes: {
     flex: 1,
-    marginLeft: 12,
+    marginHorizontal: 12,
   },
 
   nomeContato: {
     fontFamily: 'PoppinsSemiBold',
     fontSize: 13,
-    color: Cores.preto,
+    color: Cores.azul,
   },
 
   valorContato: {
     fontFamily: 'PoppinsRegular',
     fontSize: 11,
-    color: '#555555',
-    marginTop: 2,
+    color: '#777777',
+    marginTop: 3,
+  },
+
+  mensagemFinal: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 18,
+    marginBottom: 5,
+    gap: 4,
+  },
+
+  tituloMensagem: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 14,
+    color: Cores.azul,
+  },
+
+  textoMensagem: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 11,
+    color: '#777777',
+    textAlign: 'center',
+  },
+
+  rodape: {
+    marginHorizontal: -18,
+    marginTop: 5,
+    height: 150,
+  },
+
+  ondaRodape: {
+    width: '100%',
+    height: '100%',
   },
 });

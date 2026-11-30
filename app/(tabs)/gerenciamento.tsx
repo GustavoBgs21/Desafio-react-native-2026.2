@@ -25,10 +25,15 @@ export default function Gerenciamento() {
   const [modalExcluir, setModalExcluir] = useState(false);
 
   const [produtos, setProdutos] = useState<Produto[]>([]);
-  const [produtoSelecionado, setProdutoSelecionado] = useState<Produto | null>(null);
+  const [produtoSelecionado, setProdutoSelecionado] =
+    useState<Produto | null>(null);
+
   const [pesquisa, setPesquisa] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+
+  const [imagensComErro, setImagensComErro] =
+    useState<number[]>([]);
 
   // Busca os produtos cadastrados na API
   const carregarProdutos = useCallback(async () => {
@@ -39,6 +44,7 @@ export default function Gerenciamento() {
       const dados = await listarProdutos();
 
       setProdutos(dados);
+      setImagensComErro([]);
     } catch (error) {
       setErro('Não foi possível carregar os produtos.');
       console.log(error);
@@ -54,8 +60,23 @@ export default function Gerenciamento() {
     }, [carregarProdutos])
   );
 
+  function normalizar(texto: string) {
+    return texto
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
   const produtosFiltrados = produtos.filter((produto) =>
-    produto.nome.toLowerCase().includes(pesquisa.trim().toLowerCase())
+    normalizar(produto.nome).includes(
+      normalizar(pesquisa.trim())
+    )
+  );
+
+  // Calcula a quantidade total de unidades em estoque
+  const totalEstoque = produtos.reduce(
+    (total, produto) => total + produto.estoque,
+    0
   );
 
   function visualizarProduto(produto: Produto) {
@@ -78,22 +99,70 @@ export default function Gerenciamento() {
       <ScrollView
         contentContainerStyle={estilos.conteudo}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        {/* Logo */}
-        <Image
-          source={require('../../assets/images/logoBigZhorizontal.png')}
-          style={estilos.logo}
-          resizeMode="contain"
-        />
 
-        <Text style={estilos.titulo}>Produtos</Text>
+        {/* Cabeçalho */}
+        <Text style={estilos.titulo}>
+          Gerenciamento
+        </Text>
 
         <Text style={estilos.subtitulo}>
-          Gerencie seus Produtos
+          Organize e gerencie seus produtos.
         </Text>
+
+        {/* Indicadores */}
+        {!carregando && !erro && (
+          <View style={estilos.indicadores}>
+
+            <View style={estilos.cardIndicador}>
+              <Ionicons
+                name="cube-outline"
+                size={25}
+                color={Cores.azul}
+              />
+
+              <Text style={estilos.valorIndicador}>
+                {produtos.length}
+              </Text>
+
+              <Text style={estilos.textoIndicador}>
+                Produtos cadastrados
+              </Text>
+            </View>
+
+            <View
+              style={[
+                estilos.cardIndicador,
+                estilos.cardEstoque,
+              ]}
+            >
+              <Ionicons
+                name="layers-outline"
+                size={25}
+                color={Cores.laranja}
+              />
+
+              <Text style={estilos.valorIndicador}>
+                {totalEstoque}
+              </Text>
+
+              <Text style={estilos.textoIndicador}>
+                Unidades em estoque
+              </Text>
+            </View>
+
+          </View>
+        )}
 
         {/* Pesquisa */}
         <View style={estilos.areaPesquisa}>
+          <Ionicons
+            name="search-outline"
+            size={21}
+            color={Cores.azul}
+          />
+
           <TextInput
             style={estilos.inputPesquisa}
             placeholder="Buscar produtos..."
@@ -102,11 +171,17 @@ export default function Gerenciamento() {
             onChangeText={setPesquisa}
           />
 
-          <Ionicons
-            name="search-outline"
-            size={22}
-            color={Cores.preto}
-          />
+          {pesquisa.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setPesquisa('')}
+            >
+              <Ionicons
+                name="close-circle"
+                size={20}
+                color="#777777"
+              />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Botão novo produto */}
@@ -116,8 +191,8 @@ export default function Gerenciamento() {
         >
           <Ionicons
             name="add-circle-outline"
-            size={21}
-            color={Cores.preto}
+            size={22}
+            color={Cores.branco}
           />
 
           <Text style={estilos.textoNovo}>
@@ -125,6 +200,27 @@ export default function Gerenciamento() {
           </Text>
         </TouchableOpacity>
 
+        {/* Título da seção */}
+        <View style={estilos.cabecalhoSecao}>
+          <View style={estilos.tituloComMarca}>
+            <View style={estilos.marcaLaranja} />
+
+            <Text style={estilos.tituloSecao}>
+              Meus produtos
+            </Text>
+          </View>
+
+          {!carregando && !erro && (
+            <Text style={estilos.quantidade}>
+              {produtosFiltrados.length}{' '}
+              {produtosFiltrados.length === 1
+                ? 'produto'
+                : 'produtos'}
+            </Text>
+          )}
+        </View>
+
+        {/* Listagem */}
         {carregando ? (
           <ActivityIndicator
             size="large"
@@ -168,26 +264,41 @@ export default function Gerenciamento() {
             <TouchableOpacity
               key={produto.id}
               style={estilos.card}
+              activeOpacity={0.85}
               onPress={() => visualizarProduto(produto)}
             >
-              {produto.imagem ? (
+
+              {/* Imagem */}
+              {produto.imagem &&
+              !imagensComErro.includes(produto.id) ? (
                 <Image
                   source={{ uri: produto.imagem }}
                   style={estilos.imagemProduto}
                   resizeMode="contain"
+                  onError={() =>
+                    setImagensComErro((atuais) =>
+                      atuais.includes(produto.id)
+                        ? atuais
+                        : [...atuais, produto.id]
+                    )
+                  }
                 />
               ) : (
                 <View style={estilos.produtoSemImagem}>
                   <Ionicons
                     name="image-outline"
                     size={35}
-                    color={Cores.azul}
+                    color="#8AAEBD"
                   />
                 </View>
               )}
 
+              {/* Informações */}
               <View style={estilos.informacoes}>
-                <Text style={estilos.nomeProduto}>
+                <Text
+                  style={estilos.nomeProduto}
+                  numberOfLines={2}
+                >
                   {produto.nome}
                 </Text>
 
@@ -198,11 +309,46 @@ export default function Gerenciamento() {
                   })}
                 </Text>
 
-                <Text style={estilos.estoque}>
-                  Estoque : {produto.estoque}
-                </Text>
+                {/* Disponibilidade */}
+                <View style={estilos.areaEstoque}>
+                  <View
+                    style={[
+                      estilos.indicadorEstoque,
+                      produto.estoque === 0 &&
+                        estilos.indicadorSemEstoque,
+                    ]}
+                  />
+
+                  <Text
+                    style={[
+                      estilos.estoque,
+                      produto.estoque === 0 &&
+                        estilos.semEstoque,
+                    ]}
+                  >
+                    {produto.estoque > 0
+                      ? `${produto.estoque} em estoque`
+                      : 'Sem estoque'}
+                  </Text>
+                </View>
+
+                {/* Destaque */}
+                {produto.destaque && (
+                  <View style={estilos.areaDestaque}>
+                    <Ionicons
+                      name="star"
+                      size={11}
+                      color={Cores.laranja}
+                    />
+
+                    <Text style={estilos.textoDestaque}>
+                      Destaque
+                    </Text>
+                  </View>
+                )}
               </View>
 
+              {/* Botões de ação */}
               <View style={estilos.acoes}>
                 <TouchableOpacity
                   style={estilos.botaoEditar}
@@ -211,7 +357,7 @@ export default function Gerenciamento() {
                   <Ionicons
                     name="pencil-outline"
                     size={18}
-                    color={Cores.preto}
+                    color="#D47B13"
                   />
                 </TouchableOpacity>
 
@@ -222,19 +368,22 @@ export default function Gerenciamento() {
                   <Ionicons
                     name="trash-outline"
                     size={18}
-                    color={Cores.preto}
+                    color="#CE4141"
                   />
                 </TouchableOpacity>
               </View>
+
             </TouchableOpacity>
           ))
         )}
+
       </ScrollView>
 
+      {/* Modais */}
       <ModalCriarProduto
         visivel={modalCriar}
         fechar={() => setModalCriar(false)}
-        aoCadastrar={carregarProdutos} 
+        aoCadastrar={carregarProdutos}
       />
 
       {produtoSelecionado && (
@@ -276,36 +425,58 @@ const estilos = StyleSheet.create({
     paddingBottom: 100,
   },
 
-  logo: {
-    width: 260,
-    height: 170,
-    alignSelf: 'center',
-    marginTop: -5,
-  },
-
   titulo: {
-    fontFamily: 'PoppinsSemiBold',
-    fontSize: 22,
-    color: Cores.preto,
-    marginTop: -25,
+    fontFamily: 'PoppinsBold',
+    fontSize: 23,
+    color: Cores.azul,
   },
 
   subtitulo: {
     fontFamily: 'PoppinsRegular',
     fontSize: 12,
     color: '#555555',
-    marginBottom: 10,
+    marginBottom: 18,
+  },
+
+  indicadores: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 18,
+  },
+
+  cardIndicador: {
+    flex: 1,
+    backgroundColor: '#E3F4FA',
+    borderRadius: 14,
+    padding: 12,
+    gap: 4,
+  },
+
+  cardEstoque: {
+    backgroundColor: '#FFF4E7',
+  },
+
+  valorIndicador: {
+    fontFamily: 'PoppinsBold',
+    fontSize: 25,
+    color: Cores.azul,
+  },
+
+  textoIndicador: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 10,
+    color: Cores.azul,
   },
 
   areaPesquisa: {
-    width: '100%',
-    height: 42,
+    height: 44,
     borderWidth: 1,
-    borderColor: '#999999',
-    borderRadius: 20,
+    borderColor: '#A9C9D9',
+    borderRadius: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
+    gap: 9,
   },
 
   inputPesquisa: {
@@ -313,92 +484,168 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsRegular',
     fontSize: 12,
     color: Cores.preto,
+    paddingVertical: 0,
   },
 
   botaoNovo: {
-    height: 42,
-    backgroundColor: Cores.verde,
-    borderRadius: 7,
+    height: 44,
+    backgroundColor: Cores.azul,
+    borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    marginTop: 10,
-    marginBottom: 10,
+    marginTop: 12,
   },
 
   textoNovo: {
     fontFamily: 'PoppinsSemiBold',
     fontSize: 14,
-    color: Cores.preto,
+    color: Cores.branco,
+  },
+
+  cabecalhoSecao: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 22,
+    marginBottom: 12,
+  },
+
+  tituloComMarca: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  marcaLaranja: {
+    width: 5,
+    height: 23,
+    borderRadius: 5,
+    backgroundColor: Cores.laranja,
+  },
+
+  tituloSecao: {
+    fontFamily: 'PoppinsBold',
+    fontSize: 16,
+    color: Cores.azul,
+  },
+
+  quantidade: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 11,
+    color: '#777777',
   },
 
   card: {
-    minHeight: 105,
-    backgroundColor: Cores.cinza,
-    borderRadius: 9,
-    marginBottom: 9,
-    padding: 7,
+    minHeight: 110,
+    backgroundColor: Cores.branco,
+    borderWidth: 1,
+    borderColor: '#DDE6EB',
+    borderRadius: 14,
+    marginBottom: 10,
+    padding: 8,
     flexDirection: 'row',
     alignItems: 'center',
   },
 
   imagemProduto: {
-    width: 75,
-    height: 90,
-    backgroundColor: Cores.branco,
-    borderRadius: 8,
+    width: 78,
+    height: 92,
+    backgroundColor: '#F4F9FB',
+    borderRadius: 10,
+  },
+
+  produtoSemImagem: {
+    width: 78,
+    height: 92,
+    backgroundColor: '#F4F9FB',
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   informacoes: {
     flex: 1,
-    marginLeft: 13,
+    marginHorizontal: 12,
+    gap: 5,
   },
 
   nomeProduto: {
     fontFamily: 'PoppinsSemiBold',
-    fontSize: 14,
-    color: Cores.preto,
+    fontSize: 13,
+    color: Cores.azul,
   },
 
   preco: {
-    fontFamily: 'PoppinsSemiBold',
-    fontSize: 13,
+    fontFamily: 'PoppinsBold',
+    fontSize: 15,
     color: Cores.laranja,
-    marginTop: 8,
+  },
+
+  areaEstoque: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+
+  indicadorEstoque: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#28875B',
+  },
+
+  indicadorSemEstoque: {
+    backgroundColor: '#CE4141',
   },
 
   estoque: {
     fontFamily: 'PoppinsRegular',
-    fontSize: 11,
-    color: '#555555',
-    marginTop: 10,
+    fontSize: 10,
+    color: '#28875B',
+  },
+
+  semEstoque: {
+    color: '#CE4141',
+  },
+
+  areaDestaque: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+
+  textoDestaque: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 9,
+    color: Cores.laranja,
   },
 
   acoes: {
     gap: 8,
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
   },
 
   botaoEditar: {
-    width: 32,
-    height: 32,
-    backgroundColor: Cores.laranja,
-    borderRadius: 7,
+    width: 33,
+    height: 33,
+    backgroundColor: '#FFF0DC',
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   botaoExcluir: {
-    width: 32,
-    height: 32,
-    backgroundColor: '#FF0000',
-    borderRadius: 7,
+    width: 33,
+    height: 33,
+    backgroundColor: '#FCE8E8',
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
 
-    carregamento: {
+  carregamento: {
     marginTop: 35,
   },
 
@@ -420,14 +667,5 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsSemiBold',
     fontSize: 13,
     color: Cores.azul,
-  },
-
-  produtoSemImagem: {
-    width: 75,
-    height: 90,
-    backgroundColor: Cores.branco,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
