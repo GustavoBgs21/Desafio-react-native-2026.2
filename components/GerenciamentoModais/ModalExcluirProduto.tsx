@@ -1,6 +1,10 @@
 import { Cores } from '@/constants/Colors';
+import { excluirProduto, Produto } from '@/servicos/produtos';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   Image,
   Modal,
   StyleSheet,
@@ -12,24 +16,70 @@ import {
 type Props = {
   visivel: boolean;
   fechar: () => void;
+  produto: Produto;
+  aoExcluir: () => void;
 };
 
 export default function ModalExcluirProduto({
   visivel,
   fechar,
+  produto,
+  aoExcluir,
 }: Props) {
+  const [excluindo, setExcluindo] = useState(false);
+
+  function fecharModal() {
+    if (!excluindo) {
+      fechar();
+    }
+  }
+
+  // Exclui o produto selecionado
+  async function confirmarExclusao() {
+    if (excluindo) {
+      return;
+    }
+
+    try {
+      setExcluindo(true);
+
+      await excluirProduto(produto.id);
+
+      fechar();
+      aoExcluir();
+
+      Alert.alert(
+        'Sucesso',
+        'Produto excluído com sucesso!'
+      );
+    } catch (error) {
+      console.log(error);
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível excluir o produto.'
+      );
+    } finally {
+      setExcluindo(false);
+    }
+  }
+
   return (
     <Modal
       visible={visivel}
       transparent
       animationType="fade"
-      onRequestClose={fechar}
+      onRequestClose={fecharModal}
     >
       <View style={estilos.fundoModal}>
         <View style={estilos.modal}>
+
           {/* Cabeçalho */}
           <View style={estilos.cabecalho}>
-            <TouchableOpacity onPress={fechar}>
+            <TouchableOpacity
+              onPress={fecharModal}
+              disabled={excluindo}
+            >
               <Ionicons
                 name="chevron-back"
                 size={24}
@@ -53,7 +103,11 @@ export default function ModalExcluirProduto({
           />
 
           <Text style={estilos.pergunta}>
-            Tem certeza que deseja excluir esse produto?
+            Tem certeza que deseja excluir o produto
+          </Text>
+
+          <Text style={estilos.nomeProduto}>
+            {produto.nome}?
           </Text>
 
           <Text style={estilos.aviso}>
@@ -61,16 +115,31 @@ export default function ModalExcluirProduto({
           </Text>
 
           {/* Botão excluir */}
-          <TouchableOpacity style={estilos.botaoExcluir}>
-            <Text style={estilos.textoExcluir}>
-              Excluir
-            </Text>
+          <TouchableOpacity
+            style={[
+              estilos.botaoExcluir,
+              excluindo && { opacity: 0.6 },
+            ]}
+            onPress={confirmarExclusao}
+            disabled={excluindo}
+          >
+            {excluindo ? (
+              <ActivityIndicator
+                size="small"
+                color={Cores.branco}
+              />
+            ) : (
+              <Text style={estilos.textoExcluir}>
+                Excluir
+              </Text>
+            )}
           </TouchableOpacity>
 
           {/* Botão cancelar */}
           <TouchableOpacity
             style={estilos.botaoCancelar}
-            onPress={fechar}
+            onPress={fecharModal}
+            disabled={excluindo}
           >
             <Text style={estilos.textoCancelar}>
               Cancelar
@@ -83,6 +152,7 @@ export default function ModalExcluirProduto({
             style={estilos.onda}
             resizeMode="cover"
           />
+
         </View>
       </View>
     </Modal>
@@ -135,6 +205,14 @@ const estilos = StyleSheet.create({
     color: Cores.preto,
     textAlign: 'center',
     marginTop: 10,
+  },
+
+  nomeProduto: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 15,
+    color: Cores.azul,
+    textAlign: 'center',
+    marginTop: 5,
   },
 
   aviso: {

@@ -1,37 +1,211 @@
 import { Cores } from '@/constants/Colors';
+import { Categoria, listarCategorias } from '@/servicos/categorias';
+import { editarProduto, Produto } from '@/servicos/produtos';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
 import {
-    Image,
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 type Props = {
   visivel: boolean;
   fechar: () => void;
+  produto: Produto;
+  aoEditar: () => void;
 };
 
 export default function ModalEditarProduto({
   visivel,
   fechar,
+  produto,
+  aoEditar,
 }: Props) {
+  const [nome, setNome] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [preco, setPreco] = useState('');
+  const [estoque, setEstoque] = useState('');
+  const [imagem, setImagem] = useState('');
+  const [destaque, setDestaque] = useState(false);
+
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [categoriaId, setCategoriaId] = useState<number | null>(null);
+  const [mostrarCategorias, setMostrarCategorias] = useState(false);
+
+  const [carregandoCategorias, setCarregandoCategorias] = useState(true);
+  const [erroCategorias, setErroCategorias] = useState(false);
+  const [erroImagem, setErroImagem] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+
+  // Preenche os campos com os dados do produto selecionado
+  useEffect(() => {
+    if (!visivel) {
+      return;
+    }
+
+    setNome(produto.nome);
+    setDescricao(produto.descricao);
+    setPreco(produto.preco.toFixed(2).replace('.', ','));
+    setEstoque(String(produto.estoque));
+    setImagem(produto.imagem || '');
+    setCategoriaId(produto.categoria_id);
+    setDestaque(produto.destaque);
+    setMostrarCategorias(false);
+    setErroImagem(false);
+  }, [visivel, produto]);
+
+  // Busca as categorias cadastradas
+  useEffect(() => {
+    if (!visivel) {
+      return;
+    }
+
+    let ativo = true;
+
+    async function carregarCategorias() {
+      try {
+        setCarregandoCategorias(true);
+        setErroCategorias(false);
+
+        const dados = await listarCategorias();
+
+        if (ativo) {
+          setCategorias(dados);
+        }
+      } catch (error) {
+        if (ativo) {
+          setErroCategorias(true);
+          setCategorias([]);
+        }
+
+        console.log(error);
+      } finally {
+        if (ativo) {
+          setCarregandoCategorias(false);
+        }
+      }
+    }
+
+    carregarCategorias();
+
+    return () => {
+      ativo = false;
+    };
+  }, [visivel]);
+
+  const categoriaSelecionada = categorias.find(
+    (categoria) => categoria.id === categoriaId
+  );
+
+  function fecharModal() {
+    if (!salvando) {
+      fechar();
+    }
+  }
+
+  // Valida e atualiza o produto
+  async function salvarAlteracoes() {
+    if (salvando) {
+      return;
+    }
+
+    if (
+      !nome.trim() ||
+      !descricao.trim() ||
+      !preco.trim() ||
+      !estoque.trim() ||
+      !imagem.trim() ||
+      !categoriaSelecionada
+    ) {
+      Alert.alert('Atenção', 'Preencha todos os campos.');
+      return;
+    }
+
+    const valorPreco = Number(preco.replace(',', '.'));
+    const valorEstoque = Number(estoque);
+
+    if (
+      !/^\d+([.,]\d{1,2})?$/.test(preco.trim()) ||
+      !Number.isFinite(valorPreco) ||
+      valorPreco <= 0
+    ) {
+      Alert.alert('Atenção', 'Informe um preço válido.');
+      return;
+    }
+
+    if (
+      !Number.isSafeInteger(valorEstoque) ||
+      valorEstoque < 0
+    ) {
+      Alert.alert('Atenção', 'Informe um estoque válido.');
+      return;
+    }
+
+    if (!/^https?:\/\/\S+$/i.test(imagem.trim())) {
+      Alert.alert('Atenção', 'Informe uma URL válida para a imagem.');
+      return;
+    }
+
+    try {
+      setSalvando(true);
+
+      await editarProduto(produto.id, {
+        nome: nome.trim(),
+        descricao: descricao.trim(),
+        preco: valorPreco,
+        estoque: valorEstoque,
+        imagem: imagem.trim(),
+        categoria_id: categoriaSelecionada.id,
+        destaque: destaque,
+      });
+
+      fechar();
+      aoEditar();
+
+      Alert.alert(
+        'Sucesso',
+        'Produto atualizado com sucesso!'
+      );
+    } catch (error) {
+      console.log(error);
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível atualizar o produto.'
+      );
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   return (
     <Modal
       visible={visivel}
       transparent
       animationType="fade"
-      onRequestClose={fechar}
+      onRequestClose={fecharModal}
     >
-      <View style={estilos.fundoModal}>
+      <KeyboardAvoidingView
+        style={estilos.fundoModal}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <View style={estilos.modal}>
-
-          {/* Cabeçalho */}
           <View style={estilos.cabecalho}>
-            <TouchableOpacity onPress={fechar}>
+            <TouchableOpacity
+              onPress={fecharModal}
+              disabled={salvando}
+            >
               <Ionicons
                 name="chevron-back"
                 size={24}
@@ -46,106 +220,234 @@ export default function ModalEditarProduto({
             <View style={estilos.espacoCabecalho} />
           </View>
 
-          {/* Imagem atual do produto */}
-          <TouchableOpacity style={estilos.areaImagem}>
-            <Image
-              source={require('../../assets/images/quilha.jpg')}
-              style={estilos.imagemProduto}
-              resizeMode="contain"
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={estilos.conteudoFormulario}
+          >
+            {/* Imagem */}
+            <View style={estilos.areaImagem}>
+              {/^https?:\/\/\S+$/i.test(imagem.trim()) && !erroImagem ? (
+                <Image
+                  source={{ uri: imagem.trim() }}
+                  style={estilos.previewImagem}
+                  resizeMode="contain"
+                  onError={() => setErroImagem(true)}
+                />
+              ) : (
+                <>
+                  <Ionicons
+                    name="camera-outline"
+                    size={30}
+                    color={Cores.azul}
+                  />
+
+                  <Text style={estilos.textoImagem}>
+                    {erroImagem
+                      ? 'Imagem indisponível'
+                      : 'Prévia da imagem do produto'}
+                  </Text>
+                </>
+              )}
+            </View>
+
+            <Text style={estilos.label}>
+              URL da Imagem
+            </Text>
+
+            <TextInput
+              style={estilos.input}
+              value={imagem}
+              onChangeText={(texto) => {
+                setImagem(texto);
+                setErroImagem(false);
+              }}
+              placeholder="https://..."
+              placeholderTextColor="#999999"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              editable={!salvando}
             />
 
-            <View style={estilos.camera}>
+            {/* Nome */}
+            <Text style={estilos.label}>
+              Nome do Produto
+            </Text>
+
+            <TextInput
+              style={estilos.input}
+              value={nome}
+              onChangeText={setNome}
+              editable={!salvando}
+            />
+
+            {/* Categoria */}
+            <Text style={estilos.label}>
+              Categoria
+            </Text>
+
+            <TouchableOpacity
+              style={estilos.inputCategoria}
+              disabled={carregandoCategorias || erroCategorias || salvando}
+              onPress={() =>
+                setMostrarCategorias(!mostrarCategorias)
+              }
+            >
+              <Text style={estilos.textoCategoria}>
+                {carregandoCategorias
+                  ? 'Carregando categorias...'
+                  : erroCategorias
+                    ? 'Erro ao carregar categorias'
+                    : categoriaSelecionada?.nome ||
+                      'Selecione a Categoria'}
+              </Text>
+
               <Ionicons
-                name="camera-outline"
-                size={24}
-                color={Cores.azul}
+                name={mostrarCategorias ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={Cores.preto}
               />
+            </TouchableOpacity>
+
+            {erroCategorias && (
+              <Text style={estilos.mensagemCategoria}>
+                Feche e abra o formulário para tentar novamente.
+              </Text>
+            )}
+
+            {mostrarCategorias && (
+              <View style={estilos.listaCategorias}>
+                {categorias.length === 0 ? (
+                  <Text style={estilos.mensagemCategoria}>
+                    Nenhuma categoria cadastrada.
+                  </Text>
+                ) : (
+                  categorias.map((categoria) => (
+                    <TouchableOpacity
+                      key={categoria.id}
+                      style={estilos.opcaoCategoria}
+                      disabled={salvando}
+                      onPress={() => {
+                        setCategoriaId(categoria.id);
+                        setMostrarCategorias(false);
+                      }}
+                    >
+                      <Text style={estilos.textoOpcaoCategoria}>
+                        {categoria.nome}
+                      </Text>
+
+                      {categoriaId === categoria.id && (
+                        <Ionicons
+                          name="checkmark"
+                          size={18}
+                          color={Cores.laranja}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  ))
+                )}
+              </View>
+            )}
+
+            {/* Preço e estoque */}
+            <View style={estilos.linha}>
+              <View style={estilos.coluna}>
+                <Text style={estilos.label}>
+                  Preço (R$)
+                </Text>
+
+                <TextInput
+                  style={estilos.inputPequeno}
+                  value={preco}
+                  onChangeText={setPreco}
+                  keyboardType="decimal-pad"
+                  editable={!salvando}
+                />
+              </View>
+
+              <View style={estilos.coluna}>
+                <Text style={estilos.label}>
+                  Estoque
+                </Text>
+
+                <TextInput
+                  style={estilos.inputPequeno}
+                  value={estoque}
+                  onChangeText={setEstoque}
+                  keyboardType="number-pad"
+                  editable={!salvando}
+                />
+              </View>
             </View>
-          </TouchableOpacity>
 
-          {/* Nome */}
-          <Text style={estilos.label}>
-            Nome do Produto
-          </Text>
-
-          <TextInput
-            style={estilos.input}
-            defaultValue="Quilha Azul"
-            placeholderTextColor="#999999"
-          />
-
-          {/* Categoria */}
-          <Text style={estilos.label}>
-            Categoria
-          </Text>
-
-          <TouchableOpacity style={estilos.inputCategoria}>
-            <Text style={estilos.textoCategoria}>
-              Quilha
+            {/* Descrição */}
+            <Text style={estilos.label}>
+              Descrição
             </Text>
 
-            <Ionicons
-              name="chevron-down"
-              size={18}
-              color={Cores.preto}
+            <TextInput
+              style={estilos.descricao}
+              value={descricao}
+              onChangeText={setDescricao}
+              multiline
+              textAlignVertical="top"
+              editable={!salvando}
             />
-          </TouchableOpacity>
 
-          {/* Preço e estoque */}
-          <View style={estilos.linha}>
-            <View style={estilos.coluna}>
-              <Text style={estilos.label}>
-                Preço (R$)
-              </Text>
+            {/* Destaque */}
+            <View style={estilos.areaDestaque}>
+              <View style={estilos.informacoesDestaque}>
+                <Text style={estilos.tituloDestaque}>
+                  Produto em destaque
+                </Text>
 
-              <TextInput
-                style={estilos.inputPequeno}
-                defaultValue="599,99"
-                keyboardType="numeric"
+                <Text style={estilos.textoDestaque}>
+                  Exibir nos destaques da Home
+                </Text>
+              </View>
+
+              <Switch
+                value={destaque}
+                onValueChange={setDestaque}
+                disabled={salvando}
+                trackColor={{
+                  false: '#CCCCCC',
+                  true: Cores.azul,
+                }}
+                thumbColor={Cores.branco}
               />
             </View>
 
-            <View style={estilos.coluna}>
-              <Text style={estilos.label}>
-                Estoque
-              </Text>
+            {/* Botão salvar */}
+            <TouchableOpacity
+              style={[
+                estilos.botaoSalvar,
+                salvando && { opacity: 0.6 },
+              ]}
+              onPress={salvarAlteracoes}
+              disabled={salvando}
+            >
+              {salvando ? (
+                <ActivityIndicator
+                  size="small"
+                  color={Cores.branco}
+                />
+              ) : (
+                <Text style={estilos.textoBotao}>
+                  Salvar Alterações
+                </Text>
+              )}
+            </TouchableOpacity>
+          </ScrollView>
 
-              <TextInput
-                style={estilos.inputPequeno}
-                defaultValue="21"
-                keyboardType="numeric"
-              />
-            </View>
-          </View>
-
-          {/* Descrição */}
-          <Text style={estilos.label}>
-            Descrição
-          </Text>
-
-          <TextInput
-            style={estilos.descricao}
-            defaultValue="Projetada para um equilíbrio de velocidade, fluxo e resposta."
-            multiline
-            textAlignVertical="top"
-          />
-
-          {/* Salvar */}
-          <TouchableOpacity style={estilos.botaoSalvar}>
-            <Text style={estilos.textoBotao}>
-              Salvar Alterações
-            </Text>
-          </TouchableOpacity>
-
-          {/* Onda */}
           <Image
             source={require('../../assets/images/ondaclara.png')}
             style={estilos.onda}
             resizeMode="cover"
           />
-
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -185,37 +487,43 @@ const estilos = StyleSheet.create({
     width: 24,
   },
 
+  conteudoFormulario: {
+    paddingBottom: 25,
+  },
+
   areaImagem: {
-    height: 115,
+    height: 85,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: Cores.laranja,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
 
-  imagemProduto: {
-    width: '75%',
+  previewImagem: {
+    width: '100%',
     height: '100%',
+    borderRadius: 10,
   },
 
-  camera: {
-    position: 'absolute',
-    right: 8,
-    bottom: 8,
+  textoImagem: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 11,
+    color: Cores.azul,
+    marginTop: 5,
   },
 
   label: {
     fontFamily: 'PoppinsSemiBold',
     fontSize: 11,
     color: Cores.preto,
-    marginBottom: 3,
+    marginBottom: 2,
   },
 
   input: {
-    height: 38,
+    height: 32,
     borderWidth: 1,
     borderColor: Cores.azul,
     borderRadius: 7,
@@ -223,11 +531,11 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsRegular',
     fontSize: 12,
     color: Cores.preto,
-    marginBottom: 8,
+    marginBottom: 5,
   },
 
   inputCategoria: {
-    height: 38,
+    height: 32,
     borderWidth: 1,
     borderColor: Cores.azul,
     borderRadius: 7,
@@ -235,7 +543,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 5,
   },
 
   textoCategoria: {
@@ -244,9 +552,40 @@ const estilos = StyleSheet.create({
     color: Cores.preto,
   },
 
+  listaCategorias: {
+    borderWidth: 1,
+    borderColor: Cores.azul,
+    borderRadius: 7,
+    backgroundColor: Cores.branco,
+    marginBottom: 8,
+    overflow: 'hidden',
+  },
+
+  opcaoCategoria: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+  },
+
+  textoOpcaoCategoria: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 12,
+    color: Cores.preto,
+  },
+
+  mensagemCategoria: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 11,
+    color: '#777777',
+    padding: 8,
+  },
+
   linha: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     gap: 15,
   },
 
@@ -255,7 +594,7 @@ const estilos = StyleSheet.create({
   },
 
   inputPequeno: {
-    height: 38,
+    height: 32,
     borderWidth: 1,
     borderColor: Cores.azul,
     borderRadius: 7,
@@ -263,28 +602,53 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsRegular',
     fontSize: 12,
     color: Cores.preto,
-    marginBottom: 8,
+    marginBottom: 5,
   },
 
   descricao: {
-    height: 70,
+    height: 55,
     borderWidth: 1,
     borderColor: Cores.azul,
     borderRadius: 7,
-    padding: 10,
+    padding: 8,
     fontFamily: 'PoppinsRegular',
     fontSize: 12,
     color: Cores.preto,
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+
+  areaDestaque: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F1F6F9',
+    borderRadius: 8,
+    padding: 6,
+    marginBottom: 8,
+  },
+
+  informacoesDestaque: {
+    flex: 1,
+  },
+
+  tituloDestaque: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 12,
+    color: Cores.preto,
+  },
+
+  textoDestaque: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 10,
+    color: '#777777',
   },
 
   botaoSalvar: {
-    height: 44,
+    height: 38,
     backgroundColor: Cores.laranja,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 2,
   },
 
   textoBotao: {

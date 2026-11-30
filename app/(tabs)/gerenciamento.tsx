@@ -3,9 +3,12 @@ import ModalEditarProduto from '@/components/GerenciamentoModais/ModalEditarProd
 import ModalExcluirProduto from '@/components/GerenciamentoModais/ModalExcluirProduto';
 import ModalVisualizarProduto from '@/components/GerenciamentoModais/ModalVisualizarProduto';
 import { Cores } from '@/constants/Colors';
+import { listarProdutos, Produto } from '@/servicos/produtos';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   ScrollView,
   StyleSheet,
@@ -21,6 +24,55 @@ export default function Gerenciamento() {
   const [modalEditar, setModalEditar] = useState(false);
   const [modalExcluir, setModalExcluir] = useState(false);
 
+  const [produtos, setProdutos] = useState<Produto[]>([]);
+  const [produtoSelecionado, setProdutoSelecionado] = useState<Produto | null>(null);
+  const [pesquisa, setPesquisa] = useState('');
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+
+  // Busca os produtos cadastrados na API
+  const carregarProdutos = useCallback(async () => {
+    try {
+      setCarregando(true);
+      setErro('');
+
+      const dados = await listarProdutos();
+
+      setProdutos(dados);
+    } catch (error) {
+      setErro('Não foi possível carregar os produtos.');
+      console.log(error);
+    } finally {
+      setCarregando(false);
+    }
+  }, []);
+
+  // Atualiza a lista ao entrar na tela
+  useFocusEffect(
+    useCallback(() => {
+      carregarProdutos();
+    }, [carregarProdutos])
+  );
+
+  const produtosFiltrados = produtos.filter((produto) =>
+    produto.nome.toLowerCase().includes(pesquisa.trim().toLowerCase())
+  );
+
+  function visualizarProduto(produto: Produto) {
+    setProdutoSelecionado(produto);
+    setModalVisualizar(true);
+  }
+
+  function abrirEdicao(produto: Produto) {
+    setProdutoSelecionado(produto);
+    setModalEditar(true);
+  }
+
+  function abrirExclusao(produto: Produto) {
+    setProdutoSelecionado(produto);
+    setModalExcluir(true);
+  }
+
   return (
     <View style={estilos.tela}>
       <ScrollView
@@ -34,7 +86,6 @@ export default function Gerenciamento() {
           resizeMode="contain"
         />
 
-        {/* Título */}
         <Text style={estilos.titulo}>Produtos</Text>
 
         <Text style={estilos.subtitulo}>
@@ -47,6 +98,8 @@ export default function Gerenciamento() {
             style={estilos.inputPesquisa}
             placeholder="Buscar produtos..."
             placeholderTextColor="#777777"
+            value={pesquisa}
+            onChangeText={setPesquisa}
           />
 
           <Ionicons
@@ -72,229 +125,141 @@ export default function Gerenciamento() {
           </Text>
         </TouchableOpacity>
 
-        {/* Produto 1 */}
-        <TouchableOpacity
-          style={estilos.card}
-          onPress={() => setModalVisualizar(true)}
-        >
-          <Image
-            source={require('../../assets/images/quilha.jpg')}
-            style={estilos.imagemProduto}
-            resizeMode="contain"
+        {carregando ? (
+          <ActivityIndicator
+            size="large"
+            color={Cores.azul}
+            style={estilos.carregamento}
           />
+        ) : erro ? (
+          <View style={estilos.areaMensagem}>
+            <Ionicons
+              name="alert-circle-outline"
+              size={45}
+              color={Cores.laranja}
+            />
 
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeProduto}>
-              Prancha Carbono
+            <Text style={estilos.mensagem}>
+              {erro}
             </Text>
 
-            <Text style={estilos.preco}>
-              R$ 4199,99
-            </Text>
-
-            <Text style={estilos.estoque}>
-              Estoque : 5
-            </Text>
-          </View>
-
-          <View style={estilos.acoes}>
-            <TouchableOpacity
-              style={estilos.botaoEditar}
-              onPress={() => setModalEditar(true)}
-            >
-              <Ionicons
-                name="pencil-outline"
-                size={18}
-                color={Cores.preto}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={estilos.botaoExcluir}
-              onPress={() => setModalExcluir(true)}
-            >
-              <Ionicons
-                name="trash-outline"
-                size={18}
-                color={Cores.preto}
-              />
+            <TouchableOpacity onPress={carregarProdutos}>
+              <Text style={estilos.textoTentarNovamente}>
+                Tentar novamente
+              </Text>
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        ) : produtosFiltrados.length === 0 ? (
+          <View style={estilos.areaMensagem}>
+            <Ionicons
+              name="cube-outline"
+              size={50}
+              color={Cores.azul}
+            />
 
-        {/* Produto 2 */}
-        <TouchableOpacity
-          style={estilos.card}
-          onPress={() => setModalVisualizar(true)}
-        >
-          <Image
-            source={require('../../assets/images/quilha.jpg')}
-            style={estilos.imagemProduto}
-            resizeMode="contain"
-          />
-
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeProduto}>
-              Prancha Carbono
-            </Text>
-
-            <Text style={estilos.preco}>
-              R$ 4199,99
-            </Text>
-
-            <Text style={estilos.estoque}>
-              Estoque : 5
+            <Text style={estilos.mensagem}>
+              {pesquisa.trim()
+                ? 'Nenhum produto encontrado.'
+                : 'Nenhum produto cadastrado.'}
             </Text>
           </View>
-
-          <View style={estilos.acoes}>
+        ) : (
+          produtosFiltrados.map((produto) => (
             <TouchableOpacity
-              style={estilos.botaoEditar}
-              onPress={() => setModalEditar(true)}
+              key={produto.id}
+              style={estilos.card}
+              onPress={() => visualizarProduto(produto)}
             >
-              <Ionicons
-                name="pencil-outline"
-                size={18}
-                color={Cores.preto}
-              />
+              {produto.imagem ? (
+                <Image
+                  source={{ uri: produto.imagem }}
+                  style={estilos.imagemProduto}
+                  resizeMode="contain"
+                />
+              ) : (
+                <View style={estilos.produtoSemImagem}>
+                  <Ionicons
+                    name="image-outline"
+                    size={35}
+                    color={Cores.azul}
+                  />
+                </View>
+              )}
+
+              <View style={estilos.informacoes}>
+                <Text style={estilos.nomeProduto}>
+                  {produto.nome}
+                </Text>
+
+                <Text style={estilos.preco}>
+                  {produto.preco.toLocaleString('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL',
+                  })}
+                </Text>
+
+                <Text style={estilos.estoque}>
+                  Estoque : {produto.estoque}
+                </Text>
+              </View>
+
+              <View style={estilos.acoes}>
+                <TouchableOpacity
+                  style={estilos.botaoEditar}
+                  onPress={() => abrirEdicao(produto)}
+                >
+                  <Ionicons
+                    name="pencil-outline"
+                    size={18}
+                    color={Cores.preto}
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={estilos.botaoExcluir}
+                  onPress={() => abrirExclusao(produto)}
+                >
+                  <Ionicons
+                    name="trash-outline"
+                    size={18}
+                    color={Cores.preto}
+                  />
+                </TouchableOpacity>
+              </View>
             </TouchableOpacity>
-
-            <TouchableOpacity
-              style={estilos.botaoExcluir}
-              onPress={() => setModalExcluir(true)}
-            >
-              <Ionicons
-                name="trash-outline"
-                size={18}
-                color={Cores.preto}
-              />
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-
-        {/* Produto 3 */}
-        <TouchableOpacity
-          style={estilos.card}
-          onPress={() => setModalVisualizar(true)}
-        >
-          <Image
-            source={require('../../assets/images/quilha.jpg')}
-            style={estilos.imagemProduto}
-            resizeMode="contain"
-          />
-
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeProduto}>
-              Prancha Carbono
-            </Text>
-
-            <Text style={estilos.preco}>
-              R$ 4199,99
-            </Text>
-
-            <Text style={estilos.estoque}>
-              Estoque : 5
-            </Text>
-          </View>
-
-          <View style={estilos.acoes}>
-            <TouchableOpacity
-              style={estilos.botaoEditar}
-              onPress={() => setModalEditar(true)}
-            >
-              <Ionicons
-                name="pencil-outline"
-                size={18}
-                color={Cores.preto}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={estilos.botaoExcluir}
-              onPress={() => setModalExcluir(true)}
-            >
-              <Ionicons
-                name="trash-outline"
-                size={18}
-                color={Cores.preto}
-              />
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-
-        {/* Produto 4 */}
-        <TouchableOpacity
-          style={estilos.card}
-          onPress={() => setModalVisualizar(true)}
-        >
-          <Image
-            source={require('../../assets/images/quilha.jpg')}
-            style={estilos.imagemProduto}
-            resizeMode="contain"
-          />
-
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeProduto}>
-              Prancha Carbono
-            </Text>
-
-            <Text style={estilos.preco}>
-              R$ 4199,99
-            </Text>
-
-            <Text style={estilos.estoque}>
-              Estoque : 5
-            </Text>
-          </View>
-
-          <View style={estilos.acoes}>
-            <TouchableOpacity
-              style={estilos.botaoEditar}
-              onPress={() => setModalEditar(true)}
-            >
-              <Ionicons
-                name="pencil-outline"
-                size={18}
-                color={Cores.preto}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={estilos.botaoExcluir}
-              onPress={() => setModalExcluir(true)}
-            >
-              <Ionicons
-                name="trash-outline"
-                size={18}
-                color={Cores.preto}
-              />
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
+          ))
+        )}
       </ScrollView>
 
-      {/* Modal visualizar produto */}
-      <ModalVisualizarProduto
-        visivel={modalVisualizar}
-        fechar={() => setModalVisualizar(false)}
-      />
-
-      {/* Modal criar produto */}
       <ModalCriarProduto
         visivel={modalCriar}
         fechar={() => setModalCriar(false)}
+        aoCadastrar={carregarProdutos} 
       />
 
-      <ModalEditarProduto
-        visivel={modalEditar}
-        fechar={() => setModalEditar(false)}
-      />
+      {produtoSelecionado && (
+        <>
+          <ModalVisualizarProduto
+            visivel={modalVisualizar}
+            fechar={() => setModalVisualizar(false)}
+            produto={produtoSelecionado}
+          />
 
-      <ModalExcluirProduto
-        visivel={modalExcluir}
-        fechar={() => setModalExcluir(false)}
-      />
-    
+          <ModalEditarProduto
+            visivel={modalEditar}
+            fechar={() => setModalEditar(false)}
+            produto={produtoSelecionado}
+            aoEditar={carregarProdutos}
+          />
+
+          <ModalExcluirProduto
+            visivel={modalExcluir}
+            fechar={() => setModalExcluir(false)}
+            produto={produtoSelecionado}
+            aoExcluir={carregarProdutos}
+          />
+        </>
+      )}
     </View>
   );
 }
@@ -431,5 +396,38 @@ const estilos = StyleSheet.create({
     borderRadius: 7,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+    carregamento: {
+    marginTop: 35,
+  },
+
+  areaMensagem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 40,
+    gap: 12,
+  },
+
+  mensagem: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 13,
+    color: '#777777',
+    textAlign: 'center',
+  },
+
+  textoTentarNovamente: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 13,
+    color: Cores.azul,
+  },
+
+  produtoSemImagem: {
+    width: 75,
+    height: 90,
+    backgroundColor: Cores.branco,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
