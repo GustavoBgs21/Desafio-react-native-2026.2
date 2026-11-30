@@ -1,14 +1,15 @@
-
 import { Cores } from '@/constants/Colors';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ComponentProps } from 'react';
+import { ComponentProps, useEffect, useState } from 'react';
 import {
-    Image,
-    ImageSourcePropType,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Image,
+  ImageSourcePropType,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ViewStyle,
 } from 'react-native';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
   icone: ComponentProps<typeof Ionicons>['name'];
   imagem?: ImageSourcePropType | null;
   aoPressionar: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
 export default function CardProduto({
@@ -27,19 +29,27 @@ export default function CardProduto({
   icone,
   imagem,
   aoPressionar,
+  style,
 }: Props) {
+  const [erroImagem, setErroImagem] = useState(false);
+
+  useEffect(() => {
+    setErroImagem(false);
+  }, [imagem]);
+
   return (
     <TouchableOpacity
-      style={estilos.card}
+      style={[estilos.card, style]}
       onPress={aoPressionar}
       activeOpacity={0.85}
     >
       <View style={estilos.areaImagem}>
-        {imagem ? (
+        {imagem && !erroImagem ? (
           <Image
             source={imagem}
             style={estilos.imagem}
             resizeMode="contain"
+            onError={() => setErroImagem(true)}
           />
         ) : (
           <Ionicons

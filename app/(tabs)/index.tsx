@@ -1,12 +1,15 @@
-
 import { Accordion } from '@/components/Accordion';
 import CardProduto from '@/components/CardProduto';
+import ModalVisualizarProduto from '@/components/GerenciamentoModais/ModalVisualizarProduto';
 import { Cores } from '@/constants/Colors';
 import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
+import { Categoria, listarCategorias } from '@/servicos/categorias';
+import { listarProdutos, Produto } from '@/servicos/produtos';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ComponentProps, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ComponentProps, useCallback, useState } from 'react';
 import {
-  Alert,
+  ActivityIndicator,
   Image,
   ImageBackground,
   ScrollView,
@@ -14,96 +17,82 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
 
 type NomeIcone = ComponentProps<typeof Ionicons>['name'];
 
-type Produto = {
-  id: number;
-  nome: string;
-  descricao: string;
-  preco: number;
-  categoria: string;
-  icone: NomeIcone;
-  imagem?: number;
-};
-
-// Produtos temporários até a integração com a API
-const produtosDestaque: Produto[] = [
-  {
-    id: 1,
-    nome: 'Prancha Big Z Pro',
-    descricao: 'Performance e controle',
-    preco: 899.90,
-    categoria: 'Pranchas',
-    icone: 'boat-outline',
-  },
-  {
-    id: 2,
-    nome: 'Kit Quilhas Performance',
-    descricao: 'Estabilidade nas manobras',
-    preco: 249.90,
-    categoria: 'Quilhas',
-    icone: 'water-outline',
-    imagem: require('../../assets/images/quilha.jpg'),
-  },
-  {
-    id: 3,
-    nome: 'Leash Pro',
-    descricao: 'Segurança no mar',
-    preco: 119.90,
-    categoria: 'Acessórios',
-    icone: 'link-outline',
-  },
-];
-
-const novidades: Produto[] = [
-  {
-    id: 4,
-    nome: 'Camiseta UV Big Z',
-    descricao: 'Proteção e conforto',
-    preco: 129.90,
-    categoria: 'Wetsuit',
-    icone: 'shirt-outline',
-  },
-  {
-    id: 5,
-    nome: 'Deck Antiderrapante',
-    descricao: 'Mais aderência e controle',
-    preco: 159.90,
-    categoria: 'Acessórios',
-    icone: 'layers-outline',
-  },
-  {
-    id: 6,
-    nome: 'Capa de Prancha',
-    descricao: 'Proteção para transporte',
-    preco: 299.90,
-    categoria: 'Pranchas',
-    icone: 'briefcase-outline',
-  },
-];
-
-const categorias: {
-  nome: string;
-  icone: NomeIcone;
-}[] = [
-  { nome: 'Pranchas', icone: 'boat-outline' },
-  { nome: 'Wetsuit', icone: 'shirt-outline' },
-  { nome: 'Quilhas', icone: 'water-outline' },
-  { nome: 'Acessórios', icone: 'bag-outline' },
-];
-
 export default function Home() {
   const { usuario } = usarAutenticacao();
+  const router = useRouter();
+
+  const [produtos, setProdutos] = useState<Produto[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
 
   const [busca, setBusca] = useState('');
   const [categoriaSelecionada, setCategoriaSelecionada] =
-    useState<string | null>(null);
+    useState<number | null>(null);
+
+  const [produtoSelecionado, setProdutoSelecionado] =
+    useState<Produto | null>(null);
+
+  const [modalVisualizar, setModalVisualizar] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+  const [tentativa, setTentativa] = useState(0);
 
   const nomeUsuario = usuario?.name?.split(' ')[0] || 'surfista';
 
+  // Carrega os dados sempre que o usuário retorna à Home
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+
+      async function carregarDados() {
+        try {
+          setCarregando(true);
+          setErro('');
+
+          const [dadosProdutos, dadosCategorias] =
+            await Promise.all([
+              listarProdutos(),
+              listarCategorias(),
+            ]);
+
+          if (ativo) {
+            setProdutos(dadosProdutos);
+            setCategorias(dadosCategorias);
+
+            setCategoriaSelecionada((atual) =>
+              dadosCategorias.some(
+                (categoria) => categoria.id === atual
+              )
+                ? atual
+                : null
+            );
+          }
+        } catch (error) {
+          if (ativo) {
+            setErro('Não foi possível carregar os produtos da loja.');
+          }
+
+          console.log(error);
+        } finally {
+          if (ativo) {
+            setCarregando(false);
+          }
+        }
+      }
+
+      carregarDados();
+
+      return () => {
+        ativo = false;
+      };
+    }, [tentativa])
+  );
+
+  // Remove acentos e diferenças entre maiúsculas e minúsculas
   function normalizar(texto: string) {
     return texto
       .toLowerCase()
@@ -111,6 +100,41 @@ export default function Home() {
       .replace(/[\u0300-\u036f]/g, '');
   }
 
+  // Define os ícones de acordo com o nome da categoria
+  function obterIcone(nome: string): NomeIcone {
+    switch (normalizar(nome)) {
+      case 'pranchas':
+        return 'boat-outline';
+
+      case 'wetsuit':
+        return 'shirt-outline';
+
+      case 'quilhas':
+        return 'water-outline';
+
+      case 'acessorios':
+        return 'bag-outline';
+
+      case 'leashes':
+        return 'link-outline';
+
+      case 'parafinas':
+        return 'cube-outline';
+
+      default:
+        return 'pricetag-outline';
+    }
+  }
+
+  function obterIconeProduto(produto: Produto): NomeIcone {
+    const categoria = categorias.find(
+      (item) => item.id === produto.categoria_id
+    );
+
+    return obterIcone(categoria?.nome || '');
+  }
+
+  // Filtra os produtos pela busca e pela categoria
   function filtrarProdutos(lista: Produto[]) {
     return lista.filter((produto) => {
       const nomeCombina = normalizar(produto.nome).includes(
@@ -118,293 +142,410 @@ export default function Home() {
       );
 
       const categoriaCombina =
-        !categoriaSelecionada ||
-        produto.categoria === categoriaSelecionada;
+        categoriaSelecionada === null ||
+        produto.categoria_id === categoriaSelecionada;
 
       return nomeCombina && categoriaCombina;
     });
   }
 
   function abrirProduto(produto: Produto) {
-    Alert.alert(
-      produto.nome,
-      `${produto.descricao}\n\nPreço: ${produto.preco.toLocaleString(
-        'pt-BR',
-        {
-          style: 'currency',
-          currency: 'BRL',
-        }
-      )}`
-    );
+    setProdutoSelecionado(produto);
+    setModalVisualizar(true);
   }
 
   function verCatalogo() {
-    Alert.alert(
-      'Em breve!',
-      'Estamos preparando nosso catálogo completo de produtos.'
-    );
+    router.push('/(tabs)/explore');
   }
 
-  const destaquesFiltrados = filtrarProdutos(produtosDestaque);
-  const novidadesFiltradas = filtrarProdutos(novidades);
+  // Separa os produtos em destaque
+  const produtosDestaque = produtos.filter(
+    (produto) => produto.destaque
+  );
 
-  return (
-    <ScrollView
-      style={estilos.tela}
-      contentContainerStyle={estilos.conteudo}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      {/* Boas-vindas */}
-      <View style={estilos.boasVindas}>
-        <Text style={estilos.titulo}>
-          Olá, {nomeUsuario}!
+  // Seleciona os seis produtos cadastrados mais recentemente
+  const novidades = [...produtos]
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() -
+        new Date(a.created_at).getTime()
+    )
+    .slice(0, 6);
+
+  const produtosFiltrados = filtrarProdutos(produtos);
+
+  const filtroAtivo =
+    busca.trim().length > 0 ||
+    categoriaSelecionada !== null;
+
+  // Reutiliza o componente CardProduto
+  function renderizarProdutos(
+    lista: Produto[],
+    mensagem: string
+  ) {
+    if (lista.length === 0) {
+      return (
+        <Text style={estilos.mensagemVazia}>
+          {mensagem}
         </Text>
+      );
+    }
 
-        <Text style={estilos.subtitulo}>
-          Pronto para pegar a próxima onda?
-        </Text>
-      </View>
-
-      {/* Pesquisa */}
-      <View style={estilos.areaPesquisa}>
-        <Ionicons
-          name="search-outline"
-          size={21}
-          color={Cores.azul}
-        />
-
-        <TextInput
-          style={estilos.inputPesquisa}
-          placeholder="Buscar produtos..."
-          placeholderTextColor="#777777"
-          value={busca}
-          onChangeText={setBusca}
-        />
-
-        {busca.length > 0 && (
-          <TouchableOpacity onPress={() => setBusca('')}>
-            <Ionicons
-              name="close-circle"
-              size={20}
-              color="#777777"
-            />
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* Banner */}
-      <TouchableOpacity
-        activeOpacity={0.9}
-        onPress={verCatalogo}
-      >
-        <ImageBackground
-          source={require('../../assets/images/yago tubo.jpg')}
-          style={estilos.banner}
-          imageStyle={estilos.imagemBanner}
-          resizeMode="cover"
-        >
-          <View style={estilos.sombraBanner} />
-
-          <View style={estilos.conteudoBanner}>
-            <Text style={estilos.tituloBanner}>
-              ENCONTRE SUA
-            </Text>
-
-            <Text style={estilos.tituloBannerLaranja}>
-              GRANDE ONDA
-            </Text>
-
-            <Text style={estilos.textoBanner}>
-              Equipamentos de alta performance para o seu surf.
-            </Text>
-
-            <View style={estilos.botaoBanner}>
-              <Text style={estilos.textoBotaoBanner}>
-                Confira agora
-              </Text>
-
-              <Ionicons
-                name="arrow-forward"
-                size={15}
-                color={Cores.branco}
-              />
-            </View>
-          </View>
-        </ImageBackground>
-      </TouchableOpacity>
-
-      {/* Categorias */}
-      <View style={estilos.cabecalhoSecao}>
-        <View style={estilos.tituloComMarca}>
-          <View style={estilos.marcaLaranja} />
-
-          <Text style={estilos.tituloSecao}>
-            Categorias
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          onPress={() => setCategoriaSelecionada(null)}
-        >
-          <Text style={estilos.linkSecao}>
-            {categoriaSelecionada ? 'Limpar filtro' : 'Ver todas ›'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
+    return (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={estilos.listaCategorias}
+        contentContainerStyle={estilos.listaProdutos}
       >
-        {categorias.map((categoria) => {
-          const selecionada =
-            categoriaSelecionada === categoria.nome;
+        {lista.map((produto) => (
+          <CardProduto
+            key={produto.id}
+            nome={produto.nome}
+            descricao={produto.descricao}
+            preco={produto.preco}
+            icone={obterIconeProduto(produto)}
+            imagem={
+              produto.imagem
+                ? { uri: produto.imagem }
+                : undefined
+            }
+            aoPressionar={() => abrirProduto(produto)}
+          />
+        ))}
+      </ScrollView>
+    );
+  }
 
-          return (
-            <TouchableOpacity
-              key={categoria.nome}
-              style={[
-                estilos.cardCategoria,
-                selecionada && estilos.categoriaSelecionada,
-              ]}
-              onPress={() =>
-                setCategoriaSelecionada(
-                  selecionada ? null : categoria.nome
-                )
-              }
-            >
+  return (
+    <View style={estilos.tela}>
+      <ScrollView
+        contentContainerStyle={estilos.conteudo}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Boas-vindas */}
+        <View style={estilos.boasVindas}>
+          <Text style={estilos.titulo}>
+            Olá, {nomeUsuario}!
+          </Text>
+
+          <Text style={estilos.subtitulo}>
+            Pronto para pegar a próxima onda?
+          </Text>
+        </View>
+
+        {/* Pesquisa */}
+        <View style={estilos.areaPesquisa}>
+          <Ionicons
+            name="search-outline"
+            size={21}
+            color={Cores.azul}
+          />
+
+          <TextInput
+            style={estilos.inputPesquisa}
+            placeholder="Buscar produtos..."
+            placeholderTextColor="#777777"
+            value={busca}
+            onChangeText={setBusca}
+          />
+
+          {busca.length > 0 && (
+            <TouchableOpacity onPress={() => setBusca('')}>
               <Ionicons
-                name={categoria.icone}
-                size={34}
-                color={selecionada ? Cores.laranja : Cores.azul}
+                name="close-circle"
+                size={20}
+                color="#777777"
               />
+            </TouchableOpacity>
+          )}
+        </View>
 
-              <Text style={estilos.nomeCategoria}>
-                {categoria.nome}
+        {/* Banner */}
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={verCatalogo}
+        >
+          <ImageBackground
+            source={require('../../assets/images/yago tubo.jpg')}
+            style={estilos.banner}
+            imageStyle={estilos.imagemBanner}
+            resizeMode="cover"
+          >
+            <View style={estilos.sombraBanner} />
+
+            <View style={estilos.conteudoBanner}>
+              <Text style={estilos.tituloBanner}>
+                ENCONTRE SUA
+              </Text>
+
+              <Text style={estilos.tituloBannerLaranja}>
+                GRANDE ONDA
+              </Text>
+
+              <Text style={estilos.textoBanner}>
+                Equipamentos de alta performance para o seu surf.
+              </Text>
+
+              <View style={estilos.botaoBanner}>
+                <Text style={estilos.textoBotaoBanner}>
+                  Confira agora
+                </Text>
+
+                <Ionicons
+                  name="arrow-forward"
+                  size={15}
+                  color={Cores.branco}
+                />
+              </View>
+            </View>
+          </ImageBackground>
+        </TouchableOpacity>
+
+        {/* Apresentação da loja */}
+        <Text style={estilos.apresentacao}>
+          A Big Z Surf Shop é feita para quem vive a paixão
+          pelo surf. Encontre pranchas, equipamentos e
+          acessórios para aproveitar cada onda.
+        </Text>
+
+        {carregando ? (
+          <View style={estilos.areaMensagem}>
+            <ActivityIndicator
+              size="large"
+              color={Cores.azul}
+            />
+
+            <Text style={estilos.mensagemVazia}>
+              Carregando produtos...
+            </Text>
+          </View>
+        ) : erro ? (
+          <View style={estilos.areaMensagem}>
+            <Ionicons
+              name="alert-circle-outline"
+              size={40}
+              color={Cores.laranja}
+            />
+
+            <Text style={estilos.mensagemErro}>
+              {erro}
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => setTentativa(tentativa + 1)}
+            >
+              <Text style={estilos.tentarNovamente}>
+                Tentar novamente
               </Text>
             </TouchableOpacity>
-          );
-        })}
+          </View>
+        ) : (
+          <>
+            {/* Categorias */}
+            <View style={estilos.cabecalhoSecao}>
+              <View style={estilos.tituloComMarca}>
+                <View style={estilos.marcaLaranja} />
+
+                <Text style={estilos.tituloSecao}>
+                  Categorias
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                onPress={() => {
+                  if (categoriaSelecionada !== null) {
+                    setCategoriaSelecionada(null);
+                  } else {
+                    verCatalogo();
+                  }
+                }}
+              >
+                <Text style={estilos.linkSecao}>
+                  {categoriaSelecionada !== null
+                    ? 'Limpar filtro'
+                    : 'Ver todas ›'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {categorias.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={estilos.listaCategorias}
+              >
+                {categorias.map((categoria) => {
+                  const selecionada =
+                    categoriaSelecionada === categoria.id;
+
+                  return (
+                    <TouchableOpacity
+                      key={categoria.id}
+                      style={[
+                        estilos.cardCategoria,
+                        selecionada &&
+                          estilos.categoriaSelecionada,
+                      ]}
+                      onPress={() =>
+                        setCategoriaSelecionada(
+                          selecionada ? null : categoria.id
+                        )
+                      }
+                    >
+                      <Ionicons
+                        name={obterIcone(categoria.nome)}
+                        size={34}
+                        color={
+                          selecionada
+                            ? Cores.laranja
+                            : Cores.azul
+                        }
+                      />
+
+                      <Text
+                        style={estilos.nomeCategoria}
+                        numberOfLines={2}
+                      >
+                        {categoria.nome}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : (
+              <Text style={estilos.mensagemVazia}>
+                Nenhuma categoria cadastrada.
+              </Text>
+            )}
+
+            {filtroAtivo ? (
+              <>
+                {/* Resultados da pesquisa */}
+                <View style={estilos.cabecalhoSecao}>
+                  <View style={estilos.tituloComMarca}>
+                    <View style={estilos.marcaLaranja} />
+
+                    <Text style={estilos.tituloSecao}>
+                      Resultados da busca
+                    </Text>
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={() => {
+                      setBusca('');
+                      setCategoriaSelecionada(null);
+                    }}
+                  >
+                    <Text style={estilos.linkSecao}>
+                      Limpar
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {renderizarProdutos(
+                  produtosFiltrados,
+                  'Nenhum produto encontrado.'
+                )}
+              </>
+            ) : (
+              <>
+                {/* Produtos em destaque */}
+                <View style={estilos.cabecalhoSecao}>
+                  <View style={estilos.tituloComMarca}>
+                    <View style={estilos.marcaLaranja} />
+
+                    <Text style={estilos.tituloSecao}>
+                      Produtos em destaque
+                    </Text>
+                  </View>
+
+                  <TouchableOpacity onPress={verCatalogo}>
+                    <Text style={estilos.linkSecao}>
+                      Ver todos ›
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {renderizarProdutos(
+                  produtosDestaque,
+                  'Nenhum produto em destaque.'
+                )}
+
+                {/* Novidades */}
+                <View style={estilos.cabecalhoSecao}>
+                  <View style={estilos.tituloComMarca}>
+                    <View style={estilos.marcaLaranja} />
+
+                    <Text style={estilos.tituloSecao}>
+                      Novidades da loja
+                    </Text>
+                  </View>
+
+                  <TouchableOpacity onPress={verCatalogo}>
+                    <Text style={estilos.linkSecao}>
+                      Ver todos ›
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {renderizarProdutos(
+                  novidades,
+                  'Nenhuma novidade encontrada.'
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        {/* Nossa essência */}
+        <View style={estilos.cabecalhoSecao}>
+          <View style={estilos.tituloComMarca}>
+            <View style={estilos.marcaLaranja} />
+
+            <Text style={estilos.tituloSecao}>
+              Nossa essência
+            </Text>
+          </View>
+        </View>
+
+        <Accordion
+          titulo="Missão"
+          icone="locate-outline"
+          texto="Oferecer produtos e equipamentos de qualidade para quem vive a paixão pelo surf."
+        />
+
+        <Accordion
+          titulo="Visão"
+          icone="eye-outline"
+          texto="Ser uma loja de referência para surfistas, aproximando pessoas do esporte e do mar."
+        />
+
+        <Accordion
+          titulo="Valores"
+          icone="diamond-outline"
+          texto="Qualidade, confiança, respeito ao oceano e paixão pelo surf."
+        />
+
+        {/* Rodapé */}
+        <View style={estilos.rodape}>
+          <Image
+            source={require('../../assets/images/OndasFinal.png')}
+            style={estilos.ondaRodape}
+            resizeMode="cover"
+          />
+        </View>
       </ScrollView>
 
-      {/* Produtos em destaque */}
-      <View style={estilos.cabecalhoSecao}>
-        <View style={estilos.tituloComMarca}>
-          <View style={estilos.marcaLaranja} />
-
-          <Text style={estilos.tituloSecao}>
-            Produtos em destaque
-          </Text>
-        </View>
-
-        <TouchableOpacity onPress={verCatalogo}>
-          <Text style={estilos.linkSecao}>Ver todos ›</Text>
-        </TouchableOpacity>
-      </View>
-
-      {destaquesFiltrados.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={estilos.listaProdutos}
-        >
-          {destaquesFiltrados.map((produto) => (
-            <CardProduto
-              key={produto.id}
-              nome={produto.nome}
-              descricao={produto.descricao}
-              preco={produto.preco}
-              icone={produto.icone}
-              imagem={produto.imagem}
-              aoPressionar={() => abrirProduto(produto)}
-            />
-          ))}
-        </ScrollView>
-      ) : (
-        <Text style={estilos.mensagemVazia}>
-          Nenhum produto encontrado.
-        </Text>
-      )}
-
-      {/* Novidades */}
-      <View style={estilos.cabecalhoSecao}>
-        <View style={estilos.tituloComMarca}>
-          <View style={estilos.marcaLaranja} />
-
-          <Text style={estilos.tituloSecao}>
-            Novidades da loja
-          </Text>
-        </View>
-
-        <TouchableOpacity onPress={verCatalogo}>
-          <Text style={estilos.linkSecao}>Ver todos ›</Text>
-        </TouchableOpacity>
-      </View>
-
-      {novidadesFiltradas.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={estilos.listaProdutos}
-        >
-          {novidadesFiltradas.map((produto) => (
-            <CardProduto
-              key={produto.id}
-              nome={produto.nome}
-              descricao={produto.descricao}
-              preco={produto.preco}
-              icone={produto.icone}
-              imagem={produto.imagem}
-              aoPressionar={() => abrirProduto(produto)}
-            />
-          ))}
-        </ScrollView>
-      ) : (
-        <Text style={estilos.mensagemVazia}>
-          Nenhuma novidade encontrada.
-        </Text>
-      )}
-
-      {/* Nossa essência */}
-      <View style={estilos.cabecalhoSecao}>
-        <View style={estilos.tituloComMarca}>
-          <View style={estilos.marcaLaranja} />
-
-          <Text style={estilos.tituloSecao}>
-            Nossa essência
-          </Text>
-        </View>
-      </View>
-
-      <Accordion
-        titulo="Missão"
-        icone="locate-outline"
-        texto="Oferecer produtos e equipamentos de qualidade para quem vive a paixão pelo surf."
-      />
-
-      <Accordion
-        titulo="Visão"
-        icone="eye-outline"
-        texto="Ser uma loja de referência para surfistas, aproximando pessoas do esporte e do mar."
-      />
-
-      <Accordion
-        titulo="Valores"
-        icone="diamond-outline"
-        texto="Qualidade, confiança, respeito ao oceano e paixão pelo surf."
-      />
-
-      <View style={estilos.rodape}>
-        <Image
-          source={require('../../assets/images/OndasFinal.png')}
-          style={estilos.ondaRodape}
-          resizeMode="cover"
+      {/* Modal de visualização */}
+      {produtoSelecionado && (
+        <ModalVisualizarProduto
+          visivel={modalVisualizar}
+          fechar={() => setModalVisualizar(false)}
+          produto={produtoSelecionado}
         />
-      </View>
-
-    </ScrollView>
+      )}
+    </View>
   );
 }
 
@@ -515,6 +656,15 @@ const estilos = StyleSheet.create({
     color: Cores.branco,
   },
 
+  apresentacao: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 11,
+    color: '#555555',
+    lineHeight: 18,
+    marginTop: 12,
+    textAlign: 'justify',
+  },
+
   cabecalhoSecao: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -563,6 +713,7 @@ const estilos = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderColor: 'transparent',
+    paddingHorizontal: 4,
   },
 
   categoriaSelecionada: {
@@ -574,6 +725,7 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsSemiBold',
     fontSize: 10,
     color: Cores.azul,
+    textAlign: 'center',
   },
 
   listaProdutos: {
@@ -586,6 +738,27 @@ const estilos = StyleSheet.create({
     fontSize: 12,
     color: '#777777',
     paddingVertical: 15,
+  },
+
+  areaMensagem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 25,
+    gap: 8,
+  },
+
+  mensagemErro: {
+    fontFamily: 'PoppinsRegular',
+    fontSize: 12,
+    color: '#777777',
+    textAlign: 'center',
+  },
+
+  tentarNovamente: {
+    fontFamily: 'PoppinsSemiBold',
+    fontSize: 12,
+    color: Cores.azul,
+    padding: 8,
   },
 
   rodape: {
