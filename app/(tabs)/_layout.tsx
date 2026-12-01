@@ -1,6 +1,5 @@
 import Cabecalho from '@/components/Cabecalho';
 import { HapticTab } from '@/components/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Cores } from '@/constants/Colors';
 import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -97,76 +96,100 @@ export default function TabLayout() {
         },
       }}
     >
+      {/* Home */}
       <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
 
-          tabBarIcon: ({ color }) => (
-            <IconSymbol
-              size={28}
-              name="house.fill"
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={24}
               color={
                 typeof color === 'string'
                   ? color
-                  : Cores.cinza
+                  : focused
+                    ? Cores.laranja
+                    : Cores.branco
               }
             />
           ),
         }}
       />
 
+      {/* Explorar */}
       <Tabs.Screen
         name="explore"
         options={{
           title: 'Explorar',
 
-          tabBarIcon: ({ color }) => (
-            <IconSymbol
-              size={28}
-              name="paperplane.fill"
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={
+                focused
+                  ? 'compass'
+                  : 'compass-outline'
+              }
+              size={24}
               color={
                 typeof color === 'string'
                   ? color
-                  : Cores.cinza
+                  : focused
+                    ? Cores.laranja
+                    : Cores.branco
               }
             />
           ),
         }}
       />
 
+      {/* Gerenciamento */}
       <Tabs.Screen
         name="gerenciamento"
         options={{
           title: 'Gerenciamento',
 
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name="person-outline"
-              size={size}
+              name={
+                focused
+                  ? 'storefront'
+                  : 'storefront-outline'
+              }
+              size={24}
               color={
                 typeof color === 'string'
                   ? color
-                  : Cores.cinza
+                  : focused
+                    ? Cores.laranja
+                    : Cores.branco
               }
             />
           ),
         }}
       />
 
+      {/* Contato */}
       <Tabs.Screen
         name="contato"
         options={{
           title: 'Contato',
 
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name="headset-outline"
-              size={size}
+              name={
+                focused
+                  ? 'chatbubble-ellipses'
+                  : 'chatbubble-ellipses-outline'
+              }
+              size={24}
               color={
                 typeof color === 'string'
                   ? color
-                  : Cores.cinza
+                  : focused
+                    ? Cores.laranja
+                    : Cores.branco
               }
             />
           ),
