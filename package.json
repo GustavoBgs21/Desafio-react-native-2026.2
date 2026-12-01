@@ -1,10 +1,9 @@
 {
-  "name": "desafio-react-native-2025.2",
+  "name": "big-z-surf-shop",
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
@@ -14,7 +13,6 @@
     "@expo/vector-icons": "^15.0.3",
     "axios": "^1.21.1",
     "expo": "^58.1.0",
-    "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
