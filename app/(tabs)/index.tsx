@@ -7,7 +7,7 @@ import { Categoria, listarCategorias } from '@/servicos/categorias';
 import { listarProdutos, Produto } from '@/servicos/produtos';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ComponentProps, useCallback, useState } from 'react';
+import { ComponentProps, useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -44,7 +44,7 @@ export default function Home() {
   const [modalVisualizar, setModalVisualizar] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
-  const [tentativa, setTentativa] = useState(0);
+  const tentarNovamente = useRef<(() => void) | null>(null);
 
   const nomeUsuario =
     usuario?.name?.split(' ')[0] || 'surfista';
@@ -92,12 +92,21 @@ export default function Home() {
         }
       }
 
+      tentarNovamente.current = carregarDados;
+
       carregarDados();
 
       return () => {
         ativo = false;
+        tentarNovamente.current = null;
       };
-    }, [tentativa])
+    }, [
+      setCarregando,
+      setErro,
+      setProdutos,
+      setCategorias,
+      setCategoriaSelecionada,
+    ])
   );
 
   // Remove acentos e diferenças entre maiúsculas e minúsculas
@@ -381,9 +390,7 @@ export default function Home() {
               </Text>
 
               <TouchableOpacity
-                onPress={() =>
-                  setTentativa(tentativa + 1)
-                }
+                onPress={() => tentarNovamente.current?.()}
               >
                 <Text style={estilos.tentarNovamente}>
                   Tentar novamente

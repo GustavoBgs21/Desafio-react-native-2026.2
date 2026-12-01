@@ -4,11 +4,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-    Alert,
-    Image,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
+  Alert,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,7 +21,7 @@ export default function Cabecalho() {
 
     try {
       await sair();
-    } catch (erro) {
+    } catch {
       Alert.alert('Aviso', 'Não foi possível encerrar a sessão no servidor.');
     } finally {
       setSaindo(false);

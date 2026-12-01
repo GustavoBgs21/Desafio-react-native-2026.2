@@ -26,21 +26,60 @@ type Props = {
   aoEditar: () => void;
 };
 
+type PropsFormulario = {
+  fechar: () => void;
+  produto: Produto;
+  aoEditar: () => void;
+};
+
 export default function ModalEditarProduto({
   visivel,
   fechar,
   produto,
   aoEditar,
 }: Props) {
-  const [nome, setNome] = useState('');
-  const [descricao, setDescricao] = useState('');
-  const [preco, setPreco] = useState('');
-  const [estoque, setEstoque] = useState('');
-  const [imagem, setImagem] = useState('');
-  const [destaque, setDestaque] = useState(false);
+
+  // Cria o formulário somente quando o modal estiver aberto
+  if (!visivel) {
+    return null;
+  }
+
+  return (
+    <FormularioEditarProduto
+      key={produto.id}
+      fechar={fechar}
+      produto={produto}
+      aoEditar={aoEditar}
+    />
+  );
+}
+
+function FormularioEditarProduto({
+  fechar,
+  produto,
+  aoEditar,
+}: PropsFormulario) {
+
+  // Inicializa os campos com os dados do produto
+  const [nome, setNome] = useState(produto.nome);
+  const [descricao, setDescricao] = useState(produto.descricao);
+
+  const [preco, setPreco] = useState(
+    produto.preco.toFixed(2).replace('.', ',')
+  );
+
+  const [estoque, setEstoque] = useState(
+    String(produto.estoque)
+  );
+
+  const [imagem, setImagem] = useState(produto.imagem || '');
+  const [destaque, setDestaque] = useState(produto.destaque);
 
   const [categorias, setCategorias] = useState<Categoria[]>([]);
-  const [categoriaId, setCategoriaId] = useState<number | null>(null);
+
+  const [categoriaId, setCategoriaId] =
+    useState<number | null>(produto.categoria_id);
+
   const [mostrarCategorias, setMostrarCategorias] = useState(false);
 
   const [carregandoCategorias, setCarregandoCategorias] = useState(true);
@@ -48,36 +87,12 @@ export default function ModalEditarProduto({
   const [erroImagem, setErroImagem] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
-  // Preenche os campos com os dados do produto selecionado
+  // Busca as categorias cadastradas na API
   useEffect(() => {
-    if (!visivel) {
-      return;
-    }
-
-    setNome(produto.nome);
-    setDescricao(produto.descricao);
-    setPreco(produto.preco.toFixed(2).replace('.', ','));
-    setEstoque(String(produto.estoque));
-    setImagem(produto.imagem || '');
-    setCategoriaId(produto.categoria_id);
-    setDestaque(produto.destaque);
-    setMostrarCategorias(false);
-    setErroImagem(false);
-  }, [visivel, produto]);
-
-  // Busca as categorias cadastradas
-  useEffect(() => {
-    if (!visivel) {
-      return;
-    }
-
     let ativo = true;
 
     async function carregarCategorias() {
       try {
-        setCarregandoCategorias(true);
-        setErroCategorias(false);
-
         const dados = await listarCategorias();
 
         if (ativo) {
@@ -102,7 +117,7 @@ export default function ModalEditarProduto({
     return () => {
       ativo = false;
     };
-  }, [visivel]);
+  }, []);
 
   const categoriaSelecionada = categorias.find(
     (categoria) => categoria.id === categoriaId
@@ -194,7 +209,7 @@ export default function ModalEditarProduto({
 
   return (
     <Modal
-      visible={visivel}
+      visible
       transparent
       animationType="fade"
       onRequestClose={fecharModal}
@@ -467,7 +482,7 @@ export default function ModalEditarProduto({
 
             <View style={estilos.espacoOnda} />
 
-            {/* Onda fora das margens do formulário */}
+            {/* Onda */}
             <Image
               source={require('../../assets/images/ondaclara.png')}
               style={estilos.onda}

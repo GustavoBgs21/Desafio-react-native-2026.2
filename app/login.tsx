@@ -44,7 +44,7 @@ export default function Login() {
     try {
       await fazerLogin(email.trim(), senha);
       router.replace('/(tabs)');
-    } catch (erro) {
+    } catch {
       Alert.alert(
         'Erro no login',
         'Não foi possível entrar. Verifique seus dados e tente novamente.'

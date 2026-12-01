@@ -19,24 +19,42 @@ type Props = {
   produto: Produto;
 };
 
+type PropsConteudo = {
+  fechar: () => void;
+  produto: Produto;
+};
+
 export default function ModalVisualizarProduto({
   visivel,
   fechar,
   produto,
 }: Props) {
-  const [categoria, setCategoria] = useState('');
+
+  // Cria o conteúdo somente quando o modal estiver aberto
+  if (!visivel) {
+    return null;
+  }
+
+  return (
+    <ConteudoVisualizarProduto
+      key={`${produto.id}-${produto.categoria_id}-${produto.imagem}`}
+      fechar={fechar}
+      produto={produto}
+    />
+  );
+}
+
+function ConteudoVisualizarProduto({
+  fechar,
+  produto,
+}: PropsConteudo) {
+
+  const [categoria, setCategoria] = useState('Carregando...');
   const [erroImagem, setErroImagem] = useState(false);
 
   // Busca o nome da categoria do produto
   useEffect(() => {
-    if (!visivel) {
-      return;
-    }
-
     let ativo = true;
-
-    setCategoria('Carregando...');
-    setErroImagem(false);
 
     async function carregarCategoria() {
       try {
@@ -59,11 +77,11 @@ export default function ModalVisualizarProduto({
     return () => {
       ativo = false;
     };
-  }, [visivel, produto.id, produto.categoria_id, produto.imagem]);
+  }, [produto.categoria_id]);
 
   return (
     <Modal
-      visible={visivel}
+      visible
       transparent
       animationType="fade"
       onRequestClose={fechar}
@@ -71,6 +89,7 @@ export default function ModalVisualizarProduto({
       <View style={estilos.fundoModal}>
         <View style={estilos.modal}>
 
+          {/* Botão voltar */}
           <TouchableOpacity
             style={estilos.botaoFechar}
             onPress={fechar}
@@ -208,7 +227,7 @@ const estilos = StyleSheet.create({
   modal: {
     width: '90%',
     maxWidth: 500,
-    height: '70%',
+    height: '80%',
     maxHeight: 650,
     backgroundColor: Cores.branco,
     borderRadius: 20,

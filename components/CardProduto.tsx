@@ -1,6 +1,6 @@
 import { Cores } from '@/constants/Colors';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ComponentProps, useEffect, useState } from 'react';
+import { ComponentProps, useState } from 'react';
 import {
   Image,
   ImageSourcePropType,
@@ -22,6 +22,38 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
+type PropsImagem = {
+  imagem?: ImageSourcePropType | null;
+  icone: ComponentProps<typeof Ionicons>['name'];
+};
+
+// Exibe a imagem ou o ícone da categoria
+function ImagemProduto({
+  imagem,
+  icone,
+}: PropsImagem) {
+  const [erroImagem, setErroImagem] = useState(false);
+
+  return (
+    <View style={estilos.areaImagem}>
+      {imagem && !erroImagem ? (
+        <Image
+          source={imagem}
+          style={estilos.imagem}
+          resizeMode="contain"
+          onError={() => setErroImagem(true)}
+        />
+      ) : (
+        <Ionicons
+          name={icone}
+          size={65}
+          color={Cores.azul}
+        />
+      )}
+    </View>
+  );
+}
+
 export default function CardProduto({
   nome,
   descricao,
@@ -31,45 +63,38 @@ export default function CardProduto({
   aoPressionar,
   style,
 }: Props) {
-  const [erroImagem, setErroImagem] = useState(false);
-
-  useEffect(() => {
-    setErroImagem(false);
-  }, [imagem]);
-
   return (
     <TouchableOpacity
       style={[estilos.card, style]}
       onPress={aoPressionar}
       activeOpacity={0.85}
     >
-      <View style={estilos.areaImagem}>
-        {imagem && !erroImagem ? (
-          <Image
-            source={imagem}
-            style={estilos.imagem}
-            resizeMode="contain"
-            onError={() => setErroImagem(true)}
-          />
-        ) : (
-          <Ionicons
-            name={icone}
-            size={65}
-            color={Cores.azul}
-          />
-        )}
-      </View>
 
+      {/* Imagem do produto */}
+      <ImagemProduto
+        key={JSON.stringify(imagem ?? null)}
+        imagem={imagem}
+        icone={icone}
+      />
+
+      {/* Informações do produto */}
       <View style={estilos.informacoes}>
-        <Text style={estilos.nome} numberOfLines={1}>
+        <Text
+          style={estilos.nome}
+          numberOfLines={1}
+        >
           {nome}
         </Text>
 
-        <Text style={estilos.descricao} numberOfLines={1}>
+        <Text
+          style={estilos.descricao}
+          numberOfLines={1}
+        >
           {descricao}
         </Text>
       </View>
 
+      {/* Preço */}
       <View style={estilos.areaPreco}>
         <Text style={estilos.preco}>
           {preco.toLocaleString('pt-BR', {
@@ -78,6 +103,7 @@ export default function CardProduto({
           })}
         </Text>
       </View>
+
     </TouchableOpacity>
   );
 }

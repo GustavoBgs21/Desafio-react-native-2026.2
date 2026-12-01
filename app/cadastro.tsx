@@ -1,6 +1,6 @@
 import { Cores } from '@/constants/Colors';
 import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
-import axios from 'axios';
+import { isAxiosError } from 'axios';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -74,7 +74,7 @@ export default function Cadastro() {
       router.replace('/(tabs)');
 
     } catch (erro) {
-      if (axios.isAxiosError(erro) && erro.response?.status === 422) {
+      if (isAxiosError(erro) && erro.response?.status === 422) {
         Alert.alert(
           'Erro no cadastro',
           'Verifique os dados informados. O e-mail pode já estar cadastrado.'
