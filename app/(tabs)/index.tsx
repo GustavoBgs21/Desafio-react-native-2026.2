@@ -17,6 +17,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -25,6 +26,10 @@ type NomeIcone = ComponentProps<typeof Ionicons>['name'];
 export default function Home() {
   const { usuario } = usarAutenticacao();
   const router = useRouter();
+
+  // Identifica telas maiores
+  const { width } = useWindowDimensions();
+  const tablet = width >= 600;
 
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -41,7 +46,8 @@ export default function Home() {
   const [erro, setErro] = useState('');
   const [tentativa, setTentativa] = useState(0);
 
-  const nomeUsuario = usuario?.name?.split(' ')[0] || 'surfista';
+  const nomeUsuario =
+    usuario?.name?.split(' ')[0] || 'surfista';
 
   // Carrega os dados sempre que o usuário retorna à Home
   useFocusEffect(
@@ -73,7 +79,9 @@ export default function Home() {
           }
         } catch (error) {
           if (ativo) {
-            setErro('Não foi possível carregar os produtos da loja.');
+            setErro(
+              'Não foi possível carregar os produtos da loja.'
+            );
           }
 
           console.log(error);
@@ -100,7 +108,7 @@ export default function Home() {
       .replace(/[\u0300-\u036f]/g, '');
   }
 
-  // Define os ícones de acordo com o nome da categoria
+  // Define os ícones de acordo com a categoria
   function obterIcone(nome: string): NomeIcone {
     switch (normalizar(nome)) {
       case 'pranchas':
@@ -158,12 +166,12 @@ export default function Home() {
     router.push('/(tabs)/explore');
   }
 
-  // Separa os produtos em destaque
+  // Produtos em destaque
   const produtosDestaque = produtos.filter(
     (produto) => produto.destaque
   );
 
-  // Seleciona os seis produtos cadastrados mais recentemente
+  // Seis produtos cadastrados mais recentemente
   const novidades = [...produtos]
     .sort(
       (a, b) =>
@@ -210,6 +218,11 @@ export default function Home() {
                 : undefined
             }
             aoPressionar={() => abrirProduto(produto)}
+            style={
+              tablet
+                ? estilos.cardProdutoTablet
+                : undefined
+            }
           />
         ))}
       </ScrollView>
@@ -219,322 +232,385 @@ export default function Home() {
   return (
     <View style={estilos.tela}>
       <ScrollView
+        style={estilos.rolagem}
         contentContainerStyle={estilos.conteudo}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Boas-vindas */}
-        <View style={estilos.boasVindas}>
-          <Text style={estilos.titulo}>
-            Olá, {nomeUsuario}!
-          </Text>
 
-          <Text style={estilos.subtitulo}>
-            Pronto para pegar a próxima onda?
-          </Text>
-        </View>
+        <View style={estilos.container}>
 
-        {/* Pesquisa */}
-        <View style={estilos.areaPesquisa}>
-          <Ionicons
-            name="search-outline"
-            size={21}
-            color={Cores.azul}
-          />
+          {/* Boas-vindas */}
+          <View style={estilos.boasVindas}>
+            <Text
+              style={[
+                estilos.titulo,
+                tablet && estilos.tituloTablet,
+              ]}
+            >
+              Olá, {nomeUsuario}!
+            </Text>
 
-          <TextInput
-            style={estilos.inputPesquisa}
-            placeholder="Buscar produtos..."
-            placeholderTextColor="#777777"
-            value={busca}
-            onChangeText={setBusca}
-          />
+            <Text style={estilos.subtitulo}>
+              Pronto para pegar a próxima onda?
+            </Text>
+          </View>
 
-          {busca.length > 0 && (
-            <TouchableOpacity onPress={() => setBusca('')}>
-              <Ionicons
-                name="close-circle"
-                size={20}
-                color="#777777"
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Banner */}
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={verCatalogo}
-        >
-          <ImageBackground
-            source={require('../../assets/images/yago tubo.jpg')}
-            style={estilos.banner}
-            imageStyle={estilos.imagemBanner}
-            resizeMode="cover"
-          >
-            <View style={estilos.sombraBanner} />
-
-            <View style={estilos.conteudoBanner}>
-              <Text style={estilos.tituloBanner}>
-                ENCONTRE SUA
-              </Text>
-
-              <Text style={estilos.tituloBannerLaranja}>
-                GRANDE ONDA
-              </Text>
-
-              <Text style={estilos.textoBanner}>
-                Equipamentos de alta performance para o seu surf.
-              </Text>
-
-              <View style={estilos.botaoBanner}>
-                <Text style={estilos.textoBotaoBanner}>
-                  Confira agora
-                </Text>
-
-                <Ionicons
-                  name="arrow-forward"
-                  size={15}
-                  color={Cores.branco}
-                />
-              </View>
-            </View>
-          </ImageBackground>
-        </TouchableOpacity>
-
-        {/* Apresentação da loja */}
-        <Text style={estilos.apresentacao}>
-          A Big Z Surf Shop é feita para quem vive a paixão
-          pelo surf. Encontre pranchas, equipamentos e
-          acessórios para aproveitar cada onda.
-        </Text>
-
-        {carregando ? (
-          <View style={estilos.areaMensagem}>
-            <ActivityIndicator
-              size="large"
+          {/* Pesquisa */}
+          <View style={estilos.areaPesquisa}>
+            <Ionicons
+              name="search-outline"
+              size={21}
               color={Cores.azul}
             />
 
-            <Text style={estilos.mensagemVazia}>
-              Carregando produtos...
-            </Text>
-          </View>
-        ) : erro ? (
-          <View style={estilos.areaMensagem}>
-            <Ionicons
-              name="alert-circle-outline"
-              size={40}
-              color={Cores.laranja}
+            <TextInput
+              style={estilos.inputPesquisa}
+              placeholder="Buscar produtos..."
+              placeholderTextColor="#777777"
+              value={busca}
+              onChangeText={setBusca}
             />
 
-            <Text style={estilos.mensagemErro}>
-              {erro}
-            </Text>
-
-            <TouchableOpacity
-              onPress={() => setTentativa(tentativa + 1)}
-            >
-              <Text style={estilos.tentarNovamente}>
-                Tentar novamente
-              </Text>
-            </TouchableOpacity>
+            {busca.length > 0 && (
+              <TouchableOpacity
+                onPress={() => setBusca('')}
+              >
+                <Ionicons
+                  name="close-circle"
+                  size={20}
+                  color="#777777"
+                />
+              </TouchableOpacity>
+            )}
           </View>
-        ) : (
-          <>
-            {/* Categorias */}
-            <View style={estilos.cabecalhoSecao}>
-              <View style={estilos.tituloComMarca}>
-                <View style={estilos.marcaLaranja} />
 
-                <Text style={estilos.tituloSecao}>
-                  Categorias
+          {/* Banner */}
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={verCatalogo}
+          >
+            <ImageBackground
+              source={require('../../assets/images/yago tubo.jpg')}
+              style={[
+                estilos.banner,
+                tablet && estilos.bannerTablet,
+              ]}
+              imageStyle={estilos.imagemBanner}
+              resizeMode="cover"
+            >
+              <View style={estilos.sombraBanner} />
+
+              <View style={estilos.conteudoBanner}>
+                <Text
+                  style={[
+                    estilos.tituloBanner,
+                    tablet && estilos.tituloBannerTablet,
+                  ]}
+                >
+                  ENCONTRE SUA
                 </Text>
+
+                <Text
+                  style={[
+                    estilos.tituloBannerLaranja,
+                    tablet &&
+                      estilos.tituloBannerLaranjaTablet,
+                  ]}
+                >
+                  GRANDE ONDA
+                </Text>
+
+                <Text
+                  style={[
+                    estilos.textoBanner,
+                    tablet && estilos.textoBannerTablet,
+                  ]}
+                >
+                  Equipamentos de alta performance para o seu surf.
+                </Text>
+
+                <View style={estilos.botaoBanner}>
+                  <Text style={estilos.textoBotaoBanner}>
+                    Confira agora
+                  </Text>
+
+                  <Ionicons
+                    name="arrow-forward"
+                    size={15}
+                    color={Cores.branco}
+                  />
+                </View>
               </View>
+            </ImageBackground>
+          </TouchableOpacity>
+
+          {/* Apresentação da loja */}
+          <Text
+            style={[
+              estilos.apresentacao,
+              tablet && estilos.apresentacaoTablet,
+            ]}
+          >
+            A Big Z Surf Shop é feita para quem vive a paixão
+            pelo surf. Encontre pranchas, equipamentos e
+            acessórios para aproveitar cada onda.
+          </Text>
+
+          {carregando ? (
+            <View style={estilos.areaMensagem}>
+              <ActivityIndicator
+                size="large"
+                color={Cores.azul}
+              />
+
+              <Text style={estilos.mensagemVazia}>
+                Carregando produtos...
+              </Text>
+            </View>
+          ) : erro ? (
+            <View style={estilos.areaMensagem}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={40}
+                color={Cores.laranja}
+              />
+
+              <Text style={estilos.mensagemErro}>
+                {erro}
+              </Text>
 
               <TouchableOpacity
-                onPress={() => {
-                  if (categoriaSelecionada !== null) {
-                    setCategoriaSelecionada(null);
-                  } else {
-                    verCatalogo();
-                  }
-                }}
+                onPress={() =>
+                  setTentativa(tentativa + 1)
+                }
               >
-                <Text style={estilos.linkSecao}>
-                  {categoriaSelecionada !== null
-                    ? 'Limpar filtro'
-                    : 'Ver todas ›'}
+                <Text style={estilos.tentarNovamente}>
+                  Tentar novamente
                 </Text>
               </TouchableOpacity>
             </View>
+          ) : (
+            <>
+              {/* Categorias */}
+              <View style={estilos.cabecalhoSecao}>
+                <View style={estilos.tituloComMarca}>
+                  <View style={estilos.marcaLaranja} />
 
-            {categorias.length > 0 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={estilos.listaCategorias}
-              >
-                {categorias.map((categoria) => {
-                  const selecionada =
-                    categoriaSelecionada === categoria.id;
+                  <Text style={estilos.tituloSecao}>
+                    Categorias
+                  </Text>
+                </View>
 
-                  return (
-                    <TouchableOpacity
-                      key={categoria.id}
-                      style={[
-                        estilos.cardCategoria,
-                        selecionada &&
-                          estilos.categoriaSelecionada,
-                      ]}
-                      onPress={() =>
-                        setCategoriaSelecionada(
-                          selecionada ? null : categoria.id
-                        )
-                      }
-                    >
-                      <Ionicons
-                        name={obterIcone(categoria.nome)}
-                        size={34}
-                        color={
-                          selecionada
-                            ? Cores.laranja
-                            : Cores.azul
+                <TouchableOpacity
+                  onPress={() => {
+                    if (categoriaSelecionada !== null) {
+                      setCategoriaSelecionada(null);
+                    } else {
+                      verCatalogo();
+                    }
+                  }}
+                >
+                  <Text style={estilos.linkSecao}>
+                    {categoriaSelecionada !== null
+                      ? 'Limpar filtro'
+                      : 'Ver todas ›'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {categorias.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={
+                    estilos.listaCategorias
+                  }
+                >
+                  {categorias.map((categoria) => {
+                    const selecionada =
+                      categoriaSelecionada === categoria.id;
+
+                    return (
+                      <TouchableOpacity
+                        key={categoria.id}
+                        style={[
+                          estilos.cardCategoria,
+                          tablet &&
+                            estilos.cardCategoriaTablet,
+                          selecionada &&
+                            estilos.categoriaSelecionada,
+                        ]}
+                        onPress={() =>
+                          setCategoriaSelecionada(
+                            selecionada
+                              ? null
+                              : categoria.id
+                          )
                         }
-                      />
-
-                      <Text
-                        style={estilos.nomeCategoria}
-                        numberOfLines={2}
                       >
-                        {categoria.nome}
+                        <Ionicons
+                          name={obterIcone(categoria.nome)}
+                          size={tablet ? 40 : 34}
+                          color={
+                            selecionada
+                              ? Cores.laranja
+                              : Cores.azul
+                          }
+                        />
+
+                        <Text
+                          style={[
+                            estilos.nomeCategoria,
+                            tablet &&
+                              estilos.nomeCategoriaTablet,
+                          ]}
+                          numberOfLines={2}
+                        >
+                          {categoria.nome}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              ) : (
+                <Text style={estilos.mensagemVazia}>
+                  Nenhuma categoria cadastrada.
+                </Text>
+              )}
+
+              {filtroAtivo ? (
+                <>
+                  {/* Resultados da pesquisa */}
+                  <View style={estilos.cabecalhoSecao}>
+                    <View style={estilos.tituloComMarca}>
+                      <View style={estilos.marcaLaranja} />
+
+                      <Text style={estilos.tituloSecao}>
+                        Resultados da busca
+                      </Text>
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={() => {
+                        setBusca('');
+                        setCategoriaSelecionada(null);
+                      }}
+                    >
+                      <Text style={estilos.linkSecao}>
+                        Limpar
                       </Text>
                     </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            ) : (
-              <Text style={estilos.mensagemVazia}>
-                Nenhuma categoria cadastrada.
+                  </View>
+
+                  {renderizarProdutos(
+                    produtosFiltrados,
+                    'Nenhum produto encontrado.'
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* Produtos em destaque */}
+                  <View style={estilos.cabecalhoSecao}>
+                    <View style={estilos.tituloComMarca}>
+                      <View style={estilos.marcaLaranja} />
+
+                      <Text style={estilos.tituloSecao}>
+                        Produtos em destaque
+                      </Text>
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={verCatalogo}
+                    >
+                      <Text style={estilos.linkSecao}>
+                        Ver todos ›
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {renderizarProdutos(
+                    produtosDestaque,
+                    'Nenhum produto em destaque.'
+                  )}
+
+                  {/* Novidades */}
+                  <View style={estilos.cabecalhoSecao}>
+                    <View style={estilos.tituloComMarca}>
+                      <View style={estilos.marcaLaranja} />
+
+                      <Text style={estilos.tituloSecao}>
+                        Novidades da loja
+                      </Text>
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={verCatalogo}
+                    >
+                      <Text style={estilos.linkSecao}>
+                        Ver todos ›
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {renderizarProdutos(
+                    novidades,
+                    'Nenhuma novidade encontrada.'
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          {/* Nossa essência */}
+          <View style={estilos.cabecalhoSecao}>
+            <View style={estilos.tituloComMarca}>
+              <View style={estilos.marcaLaranja} />
+
+              <Text style={estilos.tituloSecao}>
+                Nossa essência
               </Text>
-            )}
-
-            {filtroAtivo ? (
-              <>
-                {/* Resultados da pesquisa */}
-                <View style={estilos.cabecalhoSecao}>
-                  <View style={estilos.tituloComMarca}>
-                    <View style={estilos.marcaLaranja} />
-
-                    <Text style={estilos.tituloSecao}>
-                      Resultados da busca
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity
-                    onPress={() => {
-                      setBusca('');
-                      setCategoriaSelecionada(null);
-                    }}
-                  >
-                    <Text style={estilos.linkSecao}>
-                      Limpar
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {renderizarProdutos(
-                  produtosFiltrados,
-                  'Nenhum produto encontrado.'
-                )}
-              </>
-            ) : (
-              <>
-                {/* Produtos em destaque */}
-                <View style={estilos.cabecalhoSecao}>
-                  <View style={estilos.tituloComMarca}>
-                    <View style={estilos.marcaLaranja} />
-
-                    <Text style={estilos.tituloSecao}>
-                      Produtos em destaque
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity onPress={verCatalogo}>
-                    <Text style={estilos.linkSecao}>
-                      Ver todos ›
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {renderizarProdutos(
-                  produtosDestaque,
-                  'Nenhum produto em destaque.'
-                )}
-
-                {/* Novidades */}
-                <View style={estilos.cabecalhoSecao}>
-                  <View style={estilos.tituloComMarca}>
-                    <View style={estilos.marcaLaranja} />
-
-                    <Text style={estilos.tituloSecao}>
-                      Novidades da loja
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity onPress={verCatalogo}>
-                    <Text style={estilos.linkSecao}>
-                      Ver todos ›
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {renderizarProdutos(
-                  novidades,
-                  'Nenhuma novidade encontrada.'
-                )}
-              </>
-            )}
-          </>
-        )}
-
-        {/* Nossa essência */}
-        <View style={estilos.cabecalhoSecao}>
-          <View style={estilos.tituloComMarca}>
-            <View style={estilos.marcaLaranja} />
-
-            <Text style={estilos.tituloSecao}>
-              Nossa essência
-            </Text>
+            </View>
           </View>
+
+          <Accordion
+            titulo="Missão"
+            icone="locate-outline"
+            texto="Oferecer produtos e equipamentos de qualidade para quem vive a paixão pelo surf."
+          />
+
+          <Accordion
+            titulo="Visão"
+            icone="eye-outline"
+            texto="Ser uma loja de referência para surfistas, aproximando pessoas do esporte e do mar."
+          />
+
+          <Accordion
+            titulo="Valores"
+            icone="diamond-outline"
+            texto="Qualidade, confiança, respeito ao oceano e paixão pelo surf."
+          />
+
         </View>
 
-        <Accordion
-          titulo="Missão"
-          icone="locate-outline"
-          texto="Oferecer produtos e equipamentos de qualidade para quem vive a paixão pelo surf."
-        />
-
-        <Accordion
-          titulo="Visão"
-          icone="eye-outline"
-          texto="Ser uma loja de referência para surfistas, aproximando pessoas do esporte e do mar."
-        />
-
-        <Accordion
-          titulo="Valores"
-          icone="diamond-outline"
-          texto="Qualidade, confiança, respeito ao oceano e paixão pelo surf."
-        />
+        {tablet && (
+          <View style={estilos.espacoRodape} />
+        )}
 
         {/* Rodapé */}
-        <View style={estilos.rodape}>
+        <View
+          style={[
+            estilos.rodape,
+            tablet && estilos.rodapeTablet,
+          ]}
+        >
           <Image
             source={require('../../assets/images/OndasFinal.png')}
             style={estilos.ondaRodape}
-            resizeMode="cover"
+            resizeMode={tablet ? 'stretch' : 'cover'}
           />
         </View>
+
       </ScrollView>
 
       {/* Modal de visualização */}
@@ -555,10 +631,20 @@ const estilos = StyleSheet.create({
     backgroundColor: Cores.branco,
   },
 
+  rolagem: {
+    flex: 1,
+  },
+
   conteudo: {
+    flexGrow: 1,
+  },
+
+  container: {
+    width: '100%',
+    maxWidth: 900,
+    alignSelf: 'center',
     paddingHorizontal: 18,
     paddingTop: 15,
-    paddingBottom: 0,
   },
 
   boasVindas: {
@@ -569,6 +655,10 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsBold',
     fontSize: 23,
     color: Cores.azul,
+  },
+
+  tituloTablet: {
+    fontSize: 28,
   },
 
   subtitulo: {
@@ -604,6 +694,10 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
 
+  bannerTablet: {
+    height: 230,
+  },
+
   imagemBanner: {
     borderRadius: 17,
   },
@@ -624,6 +718,10 @@ const estilos = StyleSheet.create({
     color: Cores.branco,
   },
 
+  tituloBannerTablet: {
+    fontSize: 23,
+  },
+
   tituloBannerLaranja: {
     fontFamily: 'PoppinsBold',
     fontSize: 22,
@@ -631,11 +729,19 @@ const estilos = StyleSheet.create({
     marginTop: -5,
   },
 
+  tituloBannerLaranjaTablet: {
+    fontSize: 32,
+  },
+
   textoBanner: {
     fontFamily: 'PoppinsRegular',
     fontSize: 10,
     color: Cores.branco,
     marginTop: 3,
+  },
+
+  textoBannerTablet: {
+    fontSize: 13,
   },
 
   botaoBanner: {
@@ -663,6 +769,11 @@ const estilos = StyleSheet.create({
     lineHeight: 18,
     marginTop: 12,
     textAlign: 'justify',
+  },
+
+  apresentacaoTablet: {
+    fontSize: 13,
+    lineHeight: 22,
   },
 
   cabecalhoSecao: {
@@ -716,6 +827,11 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 4,
   },
 
+  cardCategoriaTablet: {
+    width: 110,
+    height: 105,
+  },
+
   categoriaSelecionada: {
     borderColor: Cores.laranja,
     backgroundColor: '#FFF4E7',
@@ -728,9 +844,17 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
 
+  nomeCategoriaTablet: {
+    fontSize: 12,
+  },
+
   listaProdutos: {
     paddingVertical: 3,
     paddingRight: 5,
+  },
+
+  cardProdutoTablet: {
+    width: 190,
   },
 
   mensagemVazia: {
@@ -761,10 +885,19 @@ const estilos = StyleSheet.create({
     padding: 8,
   },
 
+  espacoRodape: {
+    flexGrow: 1,
+  },
+
   rodape: {
-    marginHorizontal: -18,
+    width: '100%',
     marginTop: 5,
     height: 150,
+    flexShrink: 0,
+  },
+
+  rodapeTablet: {
+    height: 220,
   },
 
   ondaRodape: {

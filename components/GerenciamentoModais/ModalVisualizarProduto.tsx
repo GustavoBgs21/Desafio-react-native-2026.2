@@ -71,12 +71,6 @@ export default function ModalVisualizarProduto({
       <View style={estilos.fundoModal}>
         <View style={estilos.modal}>
 
-          <Image
-            source={require('../../assets/images/ondaclara.png')}
-            style={estilos.onda}
-            resizeMode="cover"
-          />
-
           <TouchableOpacity
             style={estilos.botaoFechar}
             onPress={fechar}
@@ -89,97 +83,113 @@ export default function ModalVisualizarProduto({
           </TouchableOpacity>
 
           <ScrollView
+            style={estilos.rolagem}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={estilos.conteudo}
           >
-            {/* Imagem do produto */}
-            <View style={estilos.areaImagem}>
-              {produto.imagem && !erroImagem ? (
-                <Image
-                  source={{ uri: produto.imagem }}
-                  style={estilos.imagemProduto}
-                  resizeMode="contain"
-                  onError={() => setErroImagem(true)}
-                />
-              ) : (
-                <View style={estilos.semImagem}>
-                  <Ionicons
-                    name="image-outline"
-                    size={65}
-                    color={Cores.azul}
+
+            <View style={estilos.informacoesProduto}>
+
+              {/* Imagem do produto */}
+              <View style={estilos.areaImagem}>
+                {produto.imagem && !erroImagem ? (
+                  <Image
+                    source={{ uri: produto.imagem }}
+                    style={estilos.imagemProduto}
+                    resizeMode="contain"
+                    onError={() => setErroImagem(true)}
                   />
+                ) : (
+                  <View style={estilos.semImagem}>
+                    <Ionicons
+                      name="image-outline"
+                      size={65}
+                      color={Cores.azul}
+                    />
 
-                  <Text style={estilos.textoSemImagem}>
-                    Imagem indisponível
-                  </Text>
-                </View>
-              )}
-            </View>
+                    <Text style={estilos.textoSemImagem}>
+                      Imagem indisponível
+                    </Text>
+                  </View>
+                )}
+              </View>
 
-            {/* Nome e preço */}
-            <View style={estilos.informacoes}>
-              <Text style={estilos.nome}>
-                {produto.nome}
-              </Text>
+              {/* Nome e preço */}
+              <View style={estilos.informacoes}>
+                <Text style={estilos.nome}>
+                  {produto.nome}
+                </Text>
 
-              <Text style={estilos.preco}>
-                {produto.preco.toLocaleString('pt-BR', {
-                  style: 'currency',
-                  currency: 'BRL',
-                })}
-              </Text>
-            </View>
-
-            {/* Categoria */}
-            <View style={estilos.areaCategoria}>
-              <Ionicons
-                name="pricetag-outline"
-                size={16}
-                color={Cores.azul}
-              />
-
-              <Text style={estilos.categoria}>
-                {categoria}
-              </Text>
-            </View>
-
-            {/* Estoque e destaque */}
-            <View style={estilos.detalhes}>
-              <View style={estilos.areaEstoque}>
-                <Ionicons
-                  name="cube-outline"
-                  size={18}
-                  color={Cores.azul}
-                />
-
-                <Text style={estilos.estoque}>
-                  Estoque: {produto.estoque}
+                <Text style={estilos.preco}>
+                  {produto.preco.toLocaleString('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL',
+                  })}
                 </Text>
               </View>
 
-              {produto.destaque && (
-                <View style={estilos.areaDestaque}>
+              {/* Categoria */}
+              <View style={estilos.areaCategoria}>
+                <Ionicons
+                  name="pricetag-outline"
+                  size={16}
+                  color={Cores.azul}
+                />
+
+                <Text style={estilos.categoria}>
+                  {categoria}
+                </Text>
+              </View>
+
+              {/* Estoque e destaque */}
+              <View style={estilos.detalhes}>
+                <View style={estilos.areaEstoque}>
                   <Ionicons
-                    name="star"
-                    size={14}
-                    color={Cores.laranja}
+                    name="cube-outline"
+                    size={18}
+                    color={Cores.azul}
                   />
 
-                  <Text style={estilos.destaque}>
-                    Destaque
+                  <Text style={estilos.estoque}>
+                    Estoque: {produto.estoque}
                   </Text>
                 </View>
-              )}
+
+                {produto.destaque && (
+                  <View style={estilos.areaDestaque}>
+                    <Ionicons
+                      name="star"
+                      size={14}
+                      color={Cores.laranja}
+                    />
+
+                    <Text style={estilos.destaque}>
+                      Destaque
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Descrição */}
+              <Text style={estilos.tituloDescricao}>
+                Descrição
+              </Text>
+
+              <Text style={estilos.descricao}>
+                {produto.descricao}
+              </Text>
+
             </View>
 
-            {/* Descrição */}
-            <Text style={estilos.tituloDescricao}>
-              Descrição
-            </Text>
+            <View style={estilos.espacoOnda} />
 
-            <Text style={estilos.descricao}>
-              {produto.descricao}
-            </Text>
+            {/* Onda */}
+            <Image
+              source={require('../../assets/images/ondaclara.png')}
+              style={estilos.onda}
+              resizeMode="stretch"
+            />
+
           </ScrollView>
         </View>
       </View>
@@ -197,11 +207,13 @@ const estilos = StyleSheet.create({
 
   modal: {
     width: '90%',
-    height: '75%',
+    maxWidth: 500,
+    height: '70%',
+    maxHeight: 650,
     backgroundColor: Cores.branco,
     borderRadius: 20,
     overflow: 'hidden',
-    paddingTop: 15,
+    paddingTop: 12,
   },
 
   botaoFechar: {
@@ -212,9 +224,16 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
   },
 
+  rolagem: {
+    flex: 1,
+  },
+
   conteudo: {
+    flexGrow: 1,
+  },
+
+  informacoesProduto: {
     paddingHorizontal: 18,
-    paddingBottom: 110,
   },
 
   areaImagem: {
@@ -275,6 +294,7 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsRegular',
     fontSize: 12,
     color: Cores.azul,
+    flexShrink: 1,
   },
 
   detalhes: {
@@ -329,10 +349,14 @@ const estilos = StyleSheet.create({
     lineHeight: 20,
   },
 
+  espacoOnda: {
+    flexGrow: 1,
+    minHeight: 10,
+  },
+
   onda: {
-    position: 'absolute',
-    bottom: 0,
     width: '100%',
-    height: 150,
+    height: 160,
+    flexShrink: 0,
   },
 });

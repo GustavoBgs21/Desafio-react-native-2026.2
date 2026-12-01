@@ -2,7 +2,7 @@ import CardProduto from '@/components/CardProduto';
 import ModalVisualizarProduto from '@/components/GerenciamentoModais/ModalVisualizarProduto';
 import { Cores } from '@/constants/Colors';
 import { Categoria, listarCategorias } from '@/servicos/categorias';
-import { Produto, listarProdutos } from '@/servicos/produtos';
+import { listarProdutos, Produto } from '@/servicos/produtos';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import { ComponentProps, useCallback, useState } from 'react';
@@ -13,6 +13,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -35,6 +36,11 @@ const opcoesOrdenacao: {
 ];
 
 export default function Explorar() {
+
+  // Identifica telas maiores
+  const { width } = useWindowDimensions();
+  const tablet = width >= 600;
+
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
 
@@ -197,276 +203,103 @@ export default function Explorar() {
   return (
     <View style={estilos.tela}>
       <ScrollView
+        style={estilos.rolagem}
         contentContainerStyle={estilos.conteudo}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Cabeçalho */}
-        <Text style={estilos.titulo}>
-          Explore nossa loja
-        </Text>
 
-        <Text style={estilos.subtitulo}>
-          Encontre o equipamento ideal para o seu surf.
-        </Text>
+        <View style={estilos.container}>
 
-        {/* Pesquisa */}
-        <View style={estilos.areaPesquisa}>
-          <Ionicons
-            name="search-outline"
-            size={21}
-            color={Cores.azul}
-          />
+          {/* Cabeçalho */}
+          <Text
+            style={[
+              estilos.titulo,
+              tablet && estilos.tituloTablet,
+            ]}
+          >
+            Explore nossa loja
+          </Text>
 
-          <TextInput
-            style={estilos.inputPesquisa}
-            placeholder="Buscar produtos..."
-            placeholderTextColor="#777777"
-            value={busca}
-            onChangeText={setBusca}
-          />
+          <Text
+            style={[
+              estilos.subtitulo,
+              tablet && estilos.subtituloTablet,
+            ]}
+          >
+            Encontre o equipamento ideal para o seu surf.
+          </Text>
 
-          {busca.length > 0 && (
-            <TouchableOpacity onPress={() => setBusca('')}>
-              <Ionicons
-                name="close-circle"
-                size={20}
-                color="#777777"
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Carregamento e tratamento de erros */}
-        {carregando ? (
-          <View style={estilos.areaMensagem}>
-            <ActivityIndicator
-              size="large"
+          {/* Pesquisa */}
+          <View style={estilos.areaPesquisa}>
+            <Ionicons
+              name="search-outline"
+              size={21}
               color={Cores.azul}
             />
 
-            <Text style={estilos.mensagem}>
-              Carregando catálogo...
-            </Text>
-          </View>
-        ) : erro ? (
-          <View style={estilos.areaMensagem}>
-            <Ionicons
-              name="alert-circle-outline"
-              size={45}
-              color={Cores.laranja}
+            <TextInput
+              style={estilos.inputPesquisa}
+              placeholder="Buscar produtos..."
+              placeholderTextColor="#777777"
+              value={busca}
+              onChangeText={setBusca}
             />
 
-            <Text style={estilos.mensagem}>
-              {erro}
-            </Text>
-
-            <TouchableOpacity
-              onPress={() => setTentativa(tentativa + 1)}
-            >
-              <Text style={estilos.textoLink}>
-                Tentar novamente
-              </Text>
-            </TouchableOpacity>
+            {busca.length > 0 && (
+              <TouchableOpacity onPress={() => setBusca('')}>
+                <Ionicons
+                  name="close-circle"
+                  size={20}
+                  color="#777777"
+                />
+              </TouchableOpacity>
+            )}
           </View>
-        ) : (
-          <>
-            {/* Categorias */}
-            <View style={estilos.cabecalhoSecao}>
-              <View style={estilos.tituloComMarca}>
-                <View style={estilos.marcaLaranja} />
 
-                <Text style={estilos.tituloSecao}>
-                  Categorias
-                </Text>
-              </View>
+          {/* Carregamento e tratamento de erros */}
+          {carregando ? (
+            <View style={estilos.areaMensagem}>
+              <ActivityIndicator
+                size="large"
+                color={Cores.azul}
+              />
 
-              <TouchableOpacity onPress={limparFiltros}>
+              <Text style={estilos.mensagem}>
+                Carregando catálogo...
+              </Text>
+            </View>
+          ) : erro ? (
+            <View style={estilos.areaMensagem}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={45}
+                color={Cores.laranja}
+              />
+
+              <Text style={estilos.mensagem}>
+                {erro}
+              </Text>
+
+              <TouchableOpacity
+                onPress={() => setTentativa(tentativa + 1)}
+              >
                 <Text style={estilos.textoLink}>
-                  Limpar filtros
+                  Tentar novamente
                 </Text>
               </TouchableOpacity>
             </View>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={estilos.listaCategorias}
-            >
-              <TouchableOpacity
-                style={[
-                  estilos.botaoCategoria,
-                  categoriaSelecionada === null &&
-                    estilos.categoriaAtiva,
-                ]}
-                onPress={() => setCategoriaSelecionada(null)}
-              >
-                <Ionicons
-                  name="apps-outline"
-                  size={16}
-                  color={
-                    categoriaSelecionada === null
-                      ? Cores.branco
-                      : Cores.azul
-                  }
-                />
-
-                <Text
-                  style={[
-                    estilos.textoCategoria,
-                    categoriaSelecionada === null &&
-                      estilos.textoCategoriaAtiva,
-                  ]}
-                >
-                  Todos
-                </Text>
-              </TouchableOpacity>
-
-              {categorias.map((categoria) => {
-                const selecionada =
-                  categoriaSelecionada === categoria.id;
-
-                return (
-                  <TouchableOpacity
-                    key={categoria.id}
-                    style={[
-                      estilos.botaoCategoria,
-                      selecionada && estilos.categoriaAtiva,
-                    ]}
-                    onPress={() =>
-                      setCategoriaSelecionada(categoria.id)
-                    }
-                  >
-                    <Ionicons
-                      name={obterIcone(categoria.nome)}
-                      size={16}
-                      color={
-                        selecionada
-                          ? Cores.branco
-                          : Cores.azul
-                      }
-                    />
-
-                    <Text
-                      style={[
-                        estilos.textoCategoria,
-                        selecionada &&
-                          estilos.textoCategoriaAtiva,
-                      ]}
-                    >
-                      {categoria.nome}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-
-            {/* Cabeçalho dos produtos */}
-            <View style={estilos.cabecalhoProdutos}>
-              <View>
+          ) : (
+            <>
+              {/* Categorias */}
+              <View style={estilos.cabecalhoSecao}>
                 <View style={estilos.tituloComMarca}>
                   <View style={estilos.marcaLaranja} />
 
                   <Text style={estilos.tituloSecao}>
-                    Produtos
+                    Categorias
                   </Text>
                 </View>
-
-                <Text style={estilos.quantidade}>
-                  {produtosOrdenados.length}{' '}
-                  {produtosOrdenados.length === 1
-                    ? 'produto encontrado'
-                    : 'produtos encontrados'}
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                style={estilos.botaoOrdenar}
-                onPress={() =>
-                  setMostrarOrdenacao(!mostrarOrdenacao)
-                }
-              >
-                <Ionicons
-                  name="swap-vertical-outline"
-                  size={18}
-                  color={Cores.azul}
-                />
-
-                <Text style={estilos.textoOrdenar}>
-                  Ordenar
-                </Text>
-
-                <Ionicons
-                  name={
-                    mostrarOrdenacao
-                      ? 'chevron-up'
-                      : 'chevron-down'
-                  }
-                  size={14}
-                  color={Cores.azul}
-                />
-              </TouchableOpacity>
-            </View>
-
-            {/* Opções de ordenação */}
-            {mostrarOrdenacao && (
-              <View style={estilos.listaOrdenacao}>
-                {opcoesOrdenacao.map((opcao) => (
-                  <TouchableOpacity
-                    key={opcao.valor}
-                    style={estilos.opcaoOrdenacao}
-                    onPress={() => {
-                      setOrdenacao(opcao.valor);
-                      setMostrarOrdenacao(false);
-                    }}
-                  >
-                    <Text style={estilos.textoOpcao}>
-                      {opcao.nome}
-                    </Text>
-
-                    {ordenacao === opcao.valor && (
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={19}
-                        color={Cores.laranja}
-                      />
-                    )}
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            {/* Catálogo de produtos */}
-            {produtosOrdenados.length > 0 ? (
-              <View style={estilos.listaProdutos}>
-                {produtosOrdenados.map((produto) => (
-                  <CardProduto
-                    key={produto.id}
-                    nome={produto.nome}
-                    descricao={produto.descricao}
-                    preco={produto.preco}
-                    icone={obterIconeProduto(produto)}
-                    imagem={
-                      produto.imagem
-                        ? { uri: produto.imagem }
-                        : undefined
-                    }
-                    aoPressionar={() => abrirProduto(produto)}
-                    style={estilos.cardProduto}
-                  />
-                ))}
-              </View>
-            ) : (
-              <View style={estilos.areaMensagem}>
-                <Ionicons
-                  name="search-outline"
-                  size={50}
-                  color={Cores.azul}
-                />
-
-                <Text style={estilos.mensagem}>
-                  Nenhum produto encontrado.
-                </Text>
 
                 <TouchableOpacity onPress={limparFiltros}>
                   <Text style={estilos.textoLink}>
@@ -474,9 +307,210 @@ export default function Explorar() {
                   </Text>
                 </TouchableOpacity>
               </View>
-            )}
-          </>
-        )}
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={estilos.listaCategorias}
+              >
+                <TouchableOpacity
+                  style={[
+                    estilos.botaoCategoria,
+                    tablet && estilos.botaoCategoriaTablet,
+                    categoriaSelecionada === null &&
+                      estilos.categoriaAtiva,
+                  ]}
+                  onPress={() => setCategoriaSelecionada(null)}
+                >
+                  <Ionicons
+                    name="apps-outline"
+                    size={tablet ? 20 : 16}
+                    color={
+                      categoriaSelecionada === null
+                        ? Cores.branco
+                        : Cores.azul
+                    }
+                  />
+
+                  <Text
+                    style={[
+                      estilos.textoCategoria,
+                      tablet && estilos.textoCategoriaTablet,
+                      categoriaSelecionada === null &&
+                        estilos.textoCategoriaAtiva,
+                    ]}
+                  >
+                    Todos
+                  </Text>
+                </TouchableOpacity>
+
+                {categorias.map((categoria) => {
+                  const selecionada =
+                    categoriaSelecionada === categoria.id;
+
+                  return (
+                    <TouchableOpacity
+                      key={categoria.id}
+                      style={[
+                        estilos.botaoCategoria,
+                        tablet && estilos.botaoCategoriaTablet,
+                        selecionada && estilos.categoriaAtiva,
+                      ]}
+                      onPress={() =>
+                        setCategoriaSelecionada(categoria.id)
+                      }
+                    >
+                      <Ionicons
+                        name={obterIcone(categoria.nome)}
+                        size={tablet ? 20 : 16}
+                        color={
+                          selecionada
+                            ? Cores.branco
+                            : Cores.azul
+                        }
+                      />
+
+                      <Text
+                        style={[
+                          estilos.textoCategoria,
+                          tablet && estilos.textoCategoriaTablet,
+                          selecionada &&
+                            estilos.textoCategoriaAtiva,
+                        ]}
+                      >
+                        {categoria.nome}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              {/* Cabeçalho dos produtos */}
+              <View style={estilos.cabecalhoProdutos}>
+                <View>
+                  <View style={estilos.tituloComMarca}>
+                    <View style={estilos.marcaLaranja} />
+
+                    <Text style={estilos.tituloSecao}>
+                      Produtos
+                    </Text>
+                  </View>
+
+                  <Text style={estilos.quantidade}>
+                    {produtosOrdenados.length}{' '}
+                    {produtosOrdenados.length === 1
+                      ? 'produto encontrado'
+                      : 'produtos encontrados'}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  style={estilos.botaoOrdenar}
+                  onPress={() =>
+                    setMostrarOrdenacao(!mostrarOrdenacao)
+                  }
+                >
+                  <Ionicons
+                    name="swap-vertical-outline"
+                    size={18}
+                    color={Cores.azul}
+                  />
+
+                  <Text style={estilos.textoOrdenar}>
+                    Ordenar
+                  </Text>
+
+                  <Ionicons
+                    name={
+                      mostrarOrdenacao
+                        ? 'chevron-up'
+                        : 'chevron-down'
+                    }
+                    size={14}
+                    color={Cores.azul}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              {/* Opções de ordenação */}
+              {mostrarOrdenacao && (
+                <View style={estilos.listaOrdenacao}>
+                  {opcoesOrdenacao.map((opcao) => (
+                    <TouchableOpacity
+                      key={opcao.valor}
+                      style={estilos.opcaoOrdenacao}
+                      onPress={() => {
+                        setOrdenacao(opcao.valor);
+                        setMostrarOrdenacao(false);
+                      }}
+                    >
+                      <Text style={estilos.textoOpcao}>
+                        {opcao.nome}
+                      </Text>
+
+                      {ordenacao === opcao.valor && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={19}
+                          color={Cores.laranja}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+
+              {/* Catálogo de produtos */}
+              {produtosOrdenados.length > 0 ? (
+                <View
+                  style={[
+                    estilos.listaProdutos,
+                    tablet && estilos.listaProdutosTablet,
+                  ]}
+                >
+                  {produtosOrdenados.map((produto) => (
+                    <CardProduto
+                      key={produto.id}
+                      nome={produto.nome}
+                      descricao={produto.descricao}
+                      preco={produto.preco}
+                      icone={obterIconeProduto(produto)}
+                      imagem={
+                        produto.imagem
+                          ? { uri: produto.imagem }
+                          : undefined
+                      }
+                      aoPressionar={() => abrirProduto(produto)}
+                      style={[
+                        estilos.cardProduto,
+                        tablet && estilos.cardProdutoTablet,
+                      ]}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <View style={estilos.areaMensagem}>
+                  <Ionicons
+                    name="search-outline"
+                    size={50}
+                    color={Cores.azul}
+                  />
+
+                  <Text style={estilos.mensagem}>
+                    Nenhum produto encontrado.
+                  </Text>
+
+                  <TouchableOpacity onPress={limparFiltros}>
+                    <Text style={estilos.textoLink}>
+                      Limpar filtros
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </>
+          )}
+
+        </View>
       </ScrollView>
 
       {/* Modal de visualização */}
@@ -497,10 +531,21 @@ const estilos = StyleSheet.create({
     backgroundColor: Cores.branco,
   },
 
+  rolagem: {
+    flex: 1,
+  },
+
   conteudo: {
+    flexGrow: 1,
+  },
+
+  container: {
+    width: '100%',
+    maxWidth: 900,
+    alignSelf: 'center',
     paddingHorizontal: 18,
     paddingTop: 20,
-    paddingBottom: 100,
+    paddingBottom: 110,
   },
 
   titulo: {
@@ -509,11 +554,19 @@ const estilos = StyleSheet.create({
     color: Cores.azul,
   },
 
+  tituloTablet: {
+    fontSize: 28,
+  },
+
   subtitulo: {
     fontFamily: 'PoppinsRegular',
     fontSize: 12,
     color: '#555555',
     marginBottom: 15,
+  },
+
+  subtituloTablet: {
+    fontSize: 14,
   },
 
   areaPesquisa: {
@@ -584,6 +637,11 @@ const estilos = StyleSheet.create({
     gap: 5,
   },
 
+  botaoCategoriaTablet: {
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
+
   categoriaAtiva: {
     backgroundColor: Cores.azul,
   },
@@ -592,6 +650,10 @@ const estilos = StyleSheet.create({
     fontFamily: 'PoppinsSemiBold',
     fontSize: 11,
     color: Cores.azul,
+  },
+
+  textoCategoriaTablet: {
+    fontSize: 13,
   },
 
   textoCategoriaAtiva: {
@@ -664,8 +726,21 @@ const estilos = StyleSheet.create({
     rowGap: 14,
   },
 
+  listaProdutosTablet: {
+    justifyContent: 'flex-start',
+    columnGap: '2%',
+    rowGap: 16,
+  },
+
+  // Duas colunas no celular
   cardProduto: {
     width: '48%',
+    marginRight: 0,
+  },
+
+  // Três colunas no tablet
+  cardProdutoTablet: {
+    width: '32%',
     marginRight: 0,
   },
 

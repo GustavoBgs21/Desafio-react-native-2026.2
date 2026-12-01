@@ -5,7 +5,11 @@ import { Cores } from '@/constants/Colors';
 import { usarAutenticacao } from '@/contextos/ContextoAutenticacao';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, View, useWindowDimensions } from 'react-native';
+import {
+  ActivityIndicator,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
@@ -13,19 +17,30 @@ export default function TabLayout() {
   const { width: larguraTela } = useWindowDimensions();
   const margens = useSafeAreaInsets();
 
+  // Calcula as margens para centralizar a TabBar
+  const margemLateral = Math.max(
+    18,
+    (larguraTela - 540) / 2
+  );
+
   if (carregando) {
     return (
-      <View style={{
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}>
-        <ActivityIndicator size="large" color={Cores.azul} />
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        <ActivityIndicator
+          size="large"
+          color={Cores.azul}
+        />
       </View>
     );
   }
 
-  // Impede o acesso às telas internas sem login
+  // Proteção das rotas
   if (!autenticado) {
     return <Redirect href="/login" />;
   }
@@ -35,16 +50,22 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: Cores.laranja,
         tabBarInactiveTintColor: Cores.branco,
+
         headerShown: true,
         header: () => <Cabecalho />,
+
         tabBarButton: HapticTab,
+
+        tabBarLabelPosition: 'below-icon',
 
         tabBarStyle: {
           position: 'absolute',
-          width: larguraTela - 36,
-          marginHorizontal: 18,
+
+          // Centralização da barra
           left: 0,
           right: 0,
+          marginHorizontal: margemLateral,
+
           bottom: Math.max(margens.bottom, 8),
 
           height: 58,
@@ -56,9 +77,13 @@ export default function TabLayout() {
           borderTopWidth: 0,
 
           elevation: 8,
+
           shadowColor: '#000',
           shadowOpacity: 0.18,
-          shadowOffset: { width: 0, height: 4 },
+          shadowOffset: {
+            width: 0,
+            height: 4,
+          },
           shadowRadius: 8,
         },
 
@@ -76,11 +101,16 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
+
           tabBarIcon: ({ color }) => (
             <IconSymbol
               size={28}
               name="house.fill"
-              color={typeof color === 'string' ? color : Cores.cinza}
+              color={
+                typeof color === 'string'
+                  ? color
+                  : Cores.cinza
+              }
             />
           ),
         }}
@@ -90,11 +120,16 @@ export default function TabLayout() {
         name="explore"
         options={{
           title: 'Explorar',
+
           tabBarIcon: ({ color }) => (
             <IconSymbol
               size={28}
               name="paperplane.fill"
-              color={typeof color === 'string' ? color : Cores.cinza}
+              color={
+                typeof color === 'string'
+                  ? color
+                  : Cores.cinza
+              }
             />
           ),
         }}
@@ -104,11 +139,16 @@ export default function TabLayout() {
         name="gerenciamento"
         options={{
           title: 'Gerenciamento',
+
           tabBarIcon: ({ color, size }) => (
             <Ionicons
               name="person-outline"
               size={size}
-              color={typeof color === 'string' ? color : Cores.cinza}
+              color={
+                typeof color === 'string'
+                  ? color
+                  : Cores.cinza
+              }
             />
           ),
         }}
@@ -118,11 +158,16 @@ export default function TabLayout() {
         name="contato"
         options={{
           title: 'Contato',
+
           tabBarIcon: ({ color, size }) => (
             <Ionicons
               name="headset-outline"
               size={size}
-              color={typeof color === 'string' ? color : Cores.cinza}
+              color={
+                typeof color === 'string'
+                  ? color
+                  : Cores.cinza
+              }
             />
           ),
         }}

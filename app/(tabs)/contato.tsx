@@ -8,10 +8,15 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 export default function Contato() {
+
+  // Identifica telas maiores
+  const { width } = useWindowDimensions();
+  const tablet = width >= 600;
 
   // Abre os links de contato
   async function abrirLink(url: string) {
@@ -30,197 +35,215 @@ export default function Contato() {
   return (
     <View style={estilos.tela}>
       <ScrollView
+        style={estilos.rolagem}
         contentContainerStyle={estilos.conteudo}
         showsVerticalScrollIndicator={false}
       >
 
-        {/* Cabeçalho */}
-        <Text style={estilos.titulo}>
-          Fale conosco
-        </Text>
+        <View style={estilos.container}>
 
-        <Text style={estilos.subtitulo}>
-          Estamos prontos para te atender.
-        </Text>
-
-        {/* Banner */}
-        <Image
-          source={require('../../assets/images/bannerContato.png')}
-          style={estilos.banner}
-          resizeMode="cover"
-        />
-
-        {/* Apresentação */}
-        <Text style={estilos.apresentacao}>
-          Tem alguma dúvida sobre nossos produtos ou precisa
-          de ajuda para escolher seu próximo equipamento?
-          Entre em contato com nossa equipe.
-        </Text>
-
-        {/* Título da seção */}
-        <View style={estilos.cabecalhoSecao}>
-          <View style={estilos.marcaLaranja} />
-
-          <Text style={estilos.tituloSecao}>
-            Canais de atendimento
+          {/* Cabeçalho */}
+          <Text style={estilos.titulo}>
+            Fale conosco
           </Text>
+
+          <Text style={estilos.subtitulo}>
+            Estamos prontos para te atender.
+          </Text>
+
+          {/* Banner */}
+          <Image
+            source={require('../../assets/images/bannerContato.png')}
+            style={[
+              estilos.banner,
+              tablet && estilos.bannerTablet,
+            ]}
+            resizeMode={tablet ? 'contain' : 'cover'}
+          />
+
+          {/* Apresentação */}
+          <Text style={estilos.apresentacao}>
+            Tem alguma dúvida sobre nossos produtos ou precisa
+            de ajuda para escolher seu próximo equipamento?
+            Entre em contato com nossa equipe.
+          </Text>
+
+          {/* Título da seção */}
+          <View style={estilos.cabecalhoSecao}>
+            <View style={estilos.marcaLaranja} />
+
+            <Text style={estilos.tituloSecao}>
+              Canais de atendimento
+            </Text>
+          </View>
+
+          {/* WhatsApp */}
+          <TouchableOpacity
+            style={estilos.itemContato}
+            activeOpacity={0.8}
+            onPress={() =>
+              abrirLink('https://wa.me/5532984112595')
+            }
+          >
+            <View style={estilos.icone}>
+              <Ionicons
+                name="logo-whatsapp"
+                size={25}
+                color={Cores.azul}
+              />
+            </View>
+
+            <View style={estilos.informacoes}>
+              <Text style={estilos.nomeContato}>
+                WhatsApp
+              </Text>
+
+              <Text style={estilos.valorContato}>
+                (32) 99999-9999
+              </Text>
+            </View>
+
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={Cores.laranja}
+            />
+          </TouchableOpacity>
+
+          {/* Email */}
+          <TouchableOpacity
+            style={estilos.itemContato}
+            activeOpacity={0.8}
+            onPress={() =>
+              abrirLink('mailto:contato@bigzsurfshop.com.br')
+            }
+          >
+            <View style={estilos.icone}>
+              <Ionicons
+                name="mail-outline"
+                size={25}
+                color={Cores.azul}
+              />
+            </View>
+
+            <View style={estilos.informacoes}>
+              <Text style={estilos.nomeContato}>
+                E-mail
+              </Text>
+
+              <Text style={estilos.valorContato}>
+                contato@bigzsurfshop.com.br
+              </Text>
+            </View>
+
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={Cores.laranja}
+            />
+          </TouchableOpacity>
+
+          {/* Instagram */}
+          <TouchableOpacity
+            style={estilos.itemContato}
+            activeOpacity={0.8}
+            onPress={() =>
+              abrirLink('https://www.instagram.com/codejr/')
+            }
+          >
+            <View style={estilos.icone}>
+              <Ionicons
+                name="logo-instagram"
+                size={25}
+                color={Cores.azul}
+              />
+            </View>
+
+            <View style={estilos.informacoes}>
+              <Text style={estilos.nomeContato}>
+                Instagram
+              </Text>
+
+              <Text style={estilos.valorContato}>
+                @BigZSurfShop
+              </Text>
+            </View>
+
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={Cores.laranja}
+            />
+          </TouchableOpacity>
+
+          {/* Site */}
+          <TouchableOpacity
+            style={estilos.itemContato}
+            activeOpacity={0.8}
+            onPress={() =>
+              abrirLink('https://www.codejr.com.br')
+            }
+          >
+            <View style={estilos.icone}>
+              <Ionicons
+                name="globe-outline"
+                size={25}
+                color={Cores.azul}
+              />
+            </View>
+
+            <View style={estilos.informacoes}>
+              <Text style={estilos.nomeContato}>
+                Site oficial
+              </Text>
+
+              <Text style={estilos.valorContato}>
+                www.bigzsurfshop.com.br
+              </Text>
+            </View>
+
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={Cores.laranja}
+            />
+          </TouchableOpacity>
+
+          {/* Mensagem de encerramento */}
+          <View style={estilos.mensagemFinal}>
+            <Ionicons
+              name="heart-outline"
+              size={28}
+              color={Cores.laranja}
+            />
+
+            <Text style={estilos.tituloMensagem}>
+              Conte com a gente!
+            </Text>
+
+            <Text style={estilos.textoMensagem}>
+              Dentro e fora da água, estamos com você.
+            </Text>
+          </View>
+
         </View>
 
-        {/* WhatsApp */}
-        <TouchableOpacity
-          style={estilos.itemContato}
-          activeOpacity={0.8}
-          onPress={() =>
-            abrirLink('https://wa.me/5532984112595')
-          }
-        >
-          <View style={estilos.icone}>
-            <Ionicons
-              name="logo-whatsapp"
-              size={25}
-              color={Cores.azul}
-            />
-          </View>
-
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeContato}>
-              WhatsApp
-            </Text>
-
-            <Text style={estilos.valorContato}>
-              (32) 99999-9999
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={Cores.laranja}
-          />
-        </TouchableOpacity>
-
-        {/* Email */}
-        <TouchableOpacity
-          style={estilos.itemContato}
-          activeOpacity={0.8}
-          onPress={() =>
-            abrirLink('mailto:contato@bigzsurfshop.com.br')
-          }
-        >
-          <View style={estilos.icone}>
-            <Ionicons
-              name="mail-outline"
-              size={25}
-              color={Cores.azul}
-            />
-          </View>
-
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeContato}>
-              E-mail
-            </Text>
-
-            <Text style={estilos.valorContato}>
-              contato@bigzsurfshop.com.br
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={Cores.laranja}
-          />
-        </TouchableOpacity>
-
-        {/* Instagram */}
-        <TouchableOpacity
-          style={estilos.itemContato}
-          activeOpacity={0.8}
-          onPress={() =>
-            abrirLink('https://www.instagram.com/codejr/')
-          }
-        >
-          <View style={estilos.icone}>
-            <Ionicons
-              name="logo-instagram"
-              size={25}
-              color={Cores.azul}
-            />
-          </View>
-
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeContato}>
-              Instagram
-            </Text>
-
-            <Text style={estilos.valorContato}>
-              @BigZSurfShop
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={Cores.laranja}
-          />
-        </TouchableOpacity>
-
-        {/* Site */}
-        <TouchableOpacity
-          style={estilos.itemContato}
-          activeOpacity={0.8}
-          onPress={() =>
-            abrirLink('https://www.codejr.com.br')
-          }
-        >
-          <View style={estilos.icone}>
-            <Ionicons
-              name="globe-outline"
-              size={25}
-              color={Cores.azul}
-            />
-          </View>
-
-          <View style={estilos.informacoes}>
-            <Text style={estilos.nomeContato}>
-              Site oficial
-            </Text>
-
-            <Text style={estilos.valorContato}>
-              www.bigzsurfshop.com.br
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={Cores.laranja}
-          />
-        </TouchableOpacity>
-
-        {/* Mensagem de encerramento */}
-        <View style={estilos.mensagemFinal}>
-          <Ionicons
-            name="heart-outline"
-            size={28}
-            color={Cores.laranja}
-          />
-
-          <Text style={estilos.tituloMensagem}>
-            Conte com a gente!
-          </Text>
-
-          <Text style={estilos.textoMensagem}>
-            Dentro e fora da água, estamos com você.
-          </Text>
-        </View>
+        {/* Preenche o espaço disponível no tablet */}
+        {tablet && (
+          <View style={estilos.espacoRodape} />
+        )}
 
         {/* Rodapé */}
-        <View style={estilos.rodape}>
+        <View
+          style={[
+            estilos.rodape,
+            tablet && estilos.rodapeTablet,
+          ]}
+        >
           <Image
             source={require('../../assets/images/OndasFinal.png')}
             style={estilos.ondaRodape}
-            resizeMode="cover"
+            resizeMode={tablet ? 'stretch' : 'cover'}
           />
         </View>
 
@@ -235,10 +258,20 @@ const estilos = StyleSheet.create({
     backgroundColor: Cores.branco,
   },
 
+  rolagem: {
+    flex: 1,
+  },
+
   conteudo: {
+    flexGrow: 1,
+  },
+
+  container: {
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
     paddingHorizontal: 18,
     paddingTop: 20,
-    paddingBottom: 0,
   },
 
   titulo: {
@@ -257,6 +290,14 @@ const estilos = StyleSheet.create({
   banner: {
     width: '100%',
     height: 175,
+    borderRadius: 17,
+  },
+
+  // Mantém a proporção original do banner no tablet
+  bannerTablet: {
+    width: '100%',
+    height: undefined,
+    aspectRatio: 1799 / 874,
     borderRadius: 17,
   },
 
@@ -351,10 +392,19 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
 
+  espacoRodape: {
+    flexGrow: 1,
+  },
+
   rodape: {
-    marginHorizontal: -18,
+    width: '100%',
     marginTop: 5,
     height: 150,
+    flexShrink: 0,
+  },
+
+  rodapeTablet: {
+    height: 220,
   },
 
   ondaRodape: {

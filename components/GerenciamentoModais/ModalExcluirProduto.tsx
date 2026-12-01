@@ -7,6 +7,7 @@ import {
   Alert,
   Image,
   Modal,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -94,65 +95,78 @@ export default function ModalExcluirProduto({
             <View style={estilos.espacoCabecalho} />
           </View>
 
-          {/* Alerta */}
-          <Ionicons
-            name="warning-outline"
-            size={70}
-            color="#FF0000"
-            style={estilos.iconeAlerta}
-          />
-
-          <Text style={estilos.pergunta}>
-            Tem certeza que deseja excluir o produto
-          </Text>
-
-          <Text style={estilos.nomeProduto}>
-            {produto.nome}?
-          </Text>
-
-          <Text style={estilos.aviso}>
-            Esta ação não pode ser desfeita.
-          </Text>
-
-          {/* Botão excluir */}
-          <TouchableOpacity
-            style={[
-              estilos.botaoExcluir,
-              excluindo && { opacity: 0.6 },
-            ]}
-            onPress={confirmarExclusao}
-            disabled={excluindo}
+          <ScrollView
+            style={estilos.rolagem}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={estilos.conteudo}
           >
-            {excluindo ? (
-              <ActivityIndicator
-                size="small"
-                color={Cores.branco}
+
+            <View style={estilos.informacoesExclusao}>
+
+              {/* Alerta */}
+              <Ionicons
+                name="warning-outline"
+                size={55}
+                color="#CE4141"
+                style={estilos.iconeAlerta}
               />
-            ) : (
-              <Text style={estilos.textoExcluir}>
-                Excluir
+
+              <Text style={estilos.pergunta}>
+                Tem certeza que deseja excluir o produto
               </Text>
-            )}
-          </TouchableOpacity>
 
-          {/* Botão cancelar */}
-          <TouchableOpacity
-            style={estilos.botaoCancelar}
-            onPress={fecharModal}
-            disabled={excluindo}
-          >
-            <Text style={estilos.textoCancelar}>
-              Cancelar
-            </Text>
-          </TouchableOpacity>
+              <Text style={estilos.nomeProduto}>
+                {produto.nome}?
+              </Text>
 
-          {/* Onda */}
-          <Image
-            source={require('../../assets/images/ondaclara.png')}
-            style={estilos.onda}
-            resizeMode="cover"
-          />
+              <Text style={estilos.aviso}>
+                Esta ação não pode ser desfeita.
+              </Text>
 
+              {/* Botão excluir */}
+              <TouchableOpacity
+                style={[
+                  estilos.botaoExcluir,
+                  excluindo && { opacity: 0.6 },
+                ]}
+                onPress={confirmarExclusao}
+                disabled={excluindo}
+              >
+                {excluindo ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={Cores.branco}
+                  />
+                ) : (
+                  <Text style={estilos.textoExcluir}>
+                    Excluir
+                  </Text>
+                )}
+              </TouchableOpacity>
+
+              {/* Botão cancelar */}
+              <TouchableOpacity
+                style={estilos.botaoCancelar}
+                onPress={fecharModal}
+                disabled={excluindo}
+              >
+                <Text style={estilos.textoCancelar}>
+                  Cancelar
+                </Text>
+              </TouchableOpacity>
+
+            </View>
+
+            <View style={estilos.espacoOnda} />
+
+            {/* Onda */}
+            <Image
+              source={require('../../assets/images/ondaclara.png')}
+              style={estilos.onda}
+              resizeMode="stretch"
+            />
+
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -169,13 +183,13 @@ const estilos = StyleSheet.create({
 
   modal: {
     width: '90%',
-    height: '52%',
+    maxWidth: 440,
+    height: '50%',
+    maxHeight: 460,
     backgroundColor: Cores.branco,
     borderRadius: 20,
     overflow: 'hidden',
-    paddingHorizontal: 20,
     paddingTop: 12,
-    alignItems: 'center',
   },
 
   cabecalho: {
@@ -183,16 +197,31 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginBottom: 10,
   },
 
   titulo: {
     fontFamily: 'PoppinsSemiBold',
     fontSize: 16,
-    color: Cores.preto,
+    color: Cores.azul,
   },
 
   espacoCabecalho: {
     width: 24,
+  },
+
+  rolagem: {
+    flex: 1,
+  },
+
+  conteudo: {
+    flexGrow: 1,
+  },
+
+  informacoesExclusao: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
   },
 
   iconeAlerta: {
@@ -204,7 +233,7 @@ const estilos = StyleSheet.create({
     fontSize: 13.5,
     color: Cores.preto,
     textAlign: 'center',
-    marginTop: 10,
+    marginTop: 5,
   },
 
   nomeProduto: {
@@ -218,20 +247,20 @@ const estilos = StyleSheet.create({
   aviso: {
     fontFamily: 'PoppinsSemiBold',
     fontSize: 12.5,
-    color: '#FF0000',
+    color: '#CE4141',
     textAlign: 'center',
-    marginTop: 8,
+    marginTop: 5,
   },
 
   botaoExcluir: {
     width: '100%',
-    height: 44,
+    minHeight: 40,
     backgroundColor: Cores.laranja,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 15,
-    zIndex: 2,
+    marginTop: 10,
+    paddingVertical: 8,
   },
 
   textoExcluir: {
@@ -242,14 +271,15 @@ const estilos = StyleSheet.create({
 
   botaoCancelar: {
     width: '60%',
-    height: 38,
+    minHeight: 35,
+    backgroundColor: Cores.branco,
     borderWidth: 1,
     borderColor: Cores.laranja,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
-    zIndex: 2,
+    paddingVertical: 8,
   },
 
   textoCancelar: {
@@ -258,12 +288,14 @@ const estilos = StyleSheet.create({
     color: Cores.preto,
   },
 
+  espacoOnda: {
+    flexGrow: 1,
+    minHeight: 10,
+  },
+
   onda: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    width: '115%',
-    height: 170,
-    zIndex: -1,
+    width: '100%',
+    height: 160,
+    flexShrink: 0,
   },
 });
