@@ -1,25 +1,22 @@
 {
   "expo": {
-    "name": "Desafio-react-native-2026-2",
-    "slug": "Desafio-react-native-2026-2",
+    "name": "Big Z Surf Shop",
+    "slug": "big-z-surf-shop",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "desafioreactnative20252",
+    "icon": "./assets/images/LogoBigz.png",
+    "scheme": "bigzsurfshop",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      }
+      "icon": "./assets/images/LogoBigz.png"
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/LogoBigz.png"
     },
     "plugins": [
       "expo-router",
